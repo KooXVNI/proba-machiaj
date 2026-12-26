@@ -34,4 +34,5 @@ Apoi `http://localhost:8000`.
 ## Componente
 
 - MediaPipe Face Mesh și Selfie Segmentation, Google, licență Apache 2.0 (`vendor/LICENSE-mediapipe.txt`)
+- Rețeaua pentru păr: `hair_segmentation.tflite` din MediaPipe v0.8.9, Google, licență Apache 2.0; aici e convertită în `vendor/par/par.bin` (numere pe 16 biți) și rulată de `js/retea.js`
 - Hanken Grotesk, licență SIL OFL (`fonts/LICENSE-OFL.txt`)

@@ -1,6 +1,78 @@
-// Estimarea zonei de păr: pornește de la culoarea din jurul frunții și o deosebește
-// de piele, haine și fundal. E o estimare; utilizatorul o corectează cu pensula.
-import { OVAL } from './masti.js?v=9';
+// Zona de păr. O găsește o rețea antrenată anume (retea.js); dacă aceea nu se încarcă,
+// rămâne estimarea după culoare de mai jos. Utilizatorul o corectează cu pensula.
+import { OVAL } from './masti.js?v=10';
+import { incarcaModel, ruleaza } from './retea.js?v=10';
+
+const N = 512, pauza = () => new Promise((r) => setTimeout(r, 0)), stiute = new WeakMap(), lin01 = (a, b, x) => Math.min(1, Math.max(0, (x - a) / (b - a)));
+
+// Rețeaua vede capul drept, în mijloc, la două mărimi; de aproape prinde firele, de departe forma
+async function vedeParul(sursa, W, H, f) {
+  if (stiute.has(f)) return stiute.get(f);
+  const M = await incarcaModel(), P = (i) => ({ x: f[i].x * W, y: f[i].y * H }), a = P(10), b = P(152), h = Math.hypot(b.x - a.x, b.y - a.y), u = Math.atan2(a.x - b.x, b.y - a.y), cs = Math.cos(u), sn = Math.sin(u);
+  const c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d', { willReadFrequently: true }), rez = [];
+  for (const m of [2.7, 3.7]) {
+    const lat = h * m, k = N / lat, cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+    x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#808080'; x.fillRect(0, 0, N, N); x.imageSmoothingQuality = 'high';
+    x.setTransform(k * cs, -k * sn, k * sn, k * cs, N / 2 - k * (cs * cx + sn * cy), N / 2 - k * (-sn * cx + cs * cy)); x.drawImage(sursa, 0, 0, W, H);
+    const d = x.getImageData(0, 0, N, N).data, i4 = new Float32Array(N * N * 4); for (let i = 0; i < i4.length; i += 4) { i4[i] = d[i] / 255; i4[i + 1] = d[i + 1] / 255; i4[i + 2] = d[i + 2] / 255; }
+    const o = await ruleaza(M, i4, pauza), p = new Float32Array(N * N); for (let i = 0; i < p.length; i++) p[i] = 1 / (1 + Math.exp(o[i * 2] - o[i * 2 + 1]));
+    rez.push({ p, k, cs, sn, cx, cy, lat });
+  }
+  stiute.set(f, rez); return rez;
+}
+// valoarea într-un punct al pozei; -1 dacă punctul nu a fost văzut
+function din(q, X, Y) {
+  const dx = X - q.cx, dy = Y - q.cy, x = (q.cs * dx + q.sn * dy) * q.k + N / 2 - 0.5, y = (-q.sn * dx + q.cs * dy) * q.k + N / 2 - 0.5; if (x < 1 || y < 1 || x > N - 2 || y > N - 2) return -1;
+  const i = x | 0, j = y | 0, a = x - i, b = y - j, p = q.p, o = j * N + i; return (p[o] * (1 - a) + p[o + 1] * a) * (1 - b) + (p[o + N] * (1 - a) + p[o + N + 1] * a) * b;
+}
+
+// altele: celelalte fețe din poză, ca părul lor să rămână al lor
+export async function gasestePar(sursa, W, H, pers, f, altele = []) {
+  let R; try { R = await vedeParul(sursa, W, H, f); } catch (e) { console.warn(e); return estimeazaPar(sursa, W, H, pers, [f]); }
+  const k = Math.min(1, 768 / Math.max(W, H)), w = Math.round(W * k), h = Math.round(H * k), m = new Float32Array(w * h), sem = [];
+  const P = (px, py) => pers.data[Math.min(pers.height - 1, (py / h * pers.height) | 0) * pers.width + Math.min(pers.width - 1, (px / w * pers.width) | 0)] / 255;
+  const a = f[10], b = f[152], A = { x: a.x * W, y: a.y * H }, B = { x: b.x * W, y: b.y * H }, L = Math.hypot(B.x - A.x, B.y - A.y), jos = { x: (B.x - A.x) / L, y: (B.y - A.y) / L };
+  // sub sprâncene, în oval, e sigur față; deasupra, bretonul poate acoperi fruntea
+  const oc = document.createElement('canvas'); oc.width = w; oc.height = h; const o = oc.getContext('2d', { willReadFrequently: true }); o.fillStyle = '#fff'; o.beginPath(); OVAL.forEach((i, n) => o[n ? 'lineTo' : 'moveTo'](f[i].x * w, f[i].y * h)); o.fill(); const ov = o.getImageData(0, 0, w, h).data;
+  const spr = (f[105].x * W * jos.x + f[105].y * H * jos.y + f[334].x * W * jos.x + f[334].y * H * jos.y) / 2;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const X = (x + 0.5) / k, Y = (y + 0.5) / k, v1 = din(R[0], X, Y), v2 = din(R[1], X, Y); if (v2 < 0) continue;
+    const t = X * jos.x + Y * jos.y, i = y * w + x; if (ov[i * 4 + 3] > 127 && t > spr - L * 0.02) continue;
+    const s = (t - A.x * jos.x - A.y * jos.y) / L, g = s < 1 ? 0.75 : 0.5; let v = v1 < 0 ? v2 : v1 * g + v2 * (1 - g); if (v < 0.2) continue;
+    const p = P(x, y); v *= 0.35 + 0.65 * lin01(0.02, 0.3, p);                                              // fundal întunecat luat drept păr
+    m[i] = v; const l = Math.abs((X - (A.x + B.x) / 2) * -jos.y + (Y - (A.y + B.y) / 2) * jos.x) / L; if (v > 0.6 && s < 0.45 && s > -0.5 && l < 0.75) sem.push(i);
+  }
+  const mic = document.createElement('canvas'); mic.width = w; mic.height = h; const mx = mic.getContext('2d', { willReadFrequently: true }); mx.drawImage(sursa, 0, 0, w, h); const d = mx.getImageData(0, 0, w, h).data;
+  // sub bărbie, părul trebuie să semene cu cel de pe cap: altfel e umăr sau guler
+  const sig = sem.filter((i) => m[i] > 0.8), lu = (i) => (d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114) / 255;
+  if (sig.length > 40) {
+    const ls = sig.map(lu).sort((a1, b1) => a1 - b1), l0 = ls[ls.length * 0.05 | 0], l1 = ls[ls.length * 0.95 | 0], cr = [0, 2].map((c) => sig.reduce((q, i) => q + d[i * 4 + c] / 255 - lu(i), 0) / sig.length);
+    for (let i = 0; i < m.length; i++) if (m[i]) { const X = (i % w + 0.5) / k, Y = ((i / w | 0) + 0.5) / k, q = (X * jos.x + Y * jos.y - A.x * jos.x - A.y * jos.y) / L; if (q < 0.95) continue; const l = lu(i), e = Math.max(0, l0 - l, l - l1 - 0.03) + Math.hypot(d[i * 4] / 255 - l - cr[0], d[i * 4 + 2] / 255 - l - cr[1]) * 0.6; m[i] *= 1 - lin01(0.05, 0.13, e) * lin01(0.95, 1.1, q); }
+  }
+  // Capete lipite: fiecare creștet își întinde zona cât timp culoarea nu sare; unde se
+  // întâlnesc, rămâne la cel de la care drumul e mai scurt. Ce nu e legat de creștet cade.
+  const cost = new Float32Array(w * h).fill(1e9), al = new Int8Array(w * h).fill(-1), galeti = [], pune = (i, c, e) => { if (c < cost[i] - 1e-4) { cost[i] = c; al[i] = e; (galeti[c | 0] ??= []).push(i); } };
+  const medii = [], pornire = (g, e) => {
+    const cul = [0, 0, 0]; let nr = 0;
+    const p1 = g[10], p2 = g[152], l = Math.hypot((p2.x - p1.x) * W, (p2.y - p1.y) * H), jx = (p2.x - p1.x) * W / l, jy = (p2.y - p1.y) * H / l, cx = (p1.x + p2.x) / 2 * W, cy = (p1.y + p2.y) / 2 * H, n = OVAL.length;
+    for (let q = 0; q < n; q++) for (let z = 0; z < 4; z++) for (let a1 = 1.03; a1 < 1.34; a1 += 0.02) {
+      const u = g[OVAL[q]], v = g[OVAL[(q + 1) % n]], X = cx + ((u.x + (v.x - u.x) * z / 4) * W - cx) * a1, Y = cy + ((u.y + (v.y - u.y) * z / 4) * H - cy) * a1; if ((X - cx) * jx + (Y - cy) * jy > -l * 0.28) continue;
+      const x = X * k | 0, y = Y * k | 0; if (x >= 0 && y >= 0 && x < w && y < h && m[y * w + x] > 0.55) { const i = y * w + x; pune(i, (a1 - 1) * l * k * 0.5, e); for (let c = 0; c < 3; c++) cul[c] += d[i * 4 + c]; nr++; }
+    }
+    medii[e] = cul.map((v) => v / (nr || 1));
+  };
+  pornire(f, 0); altele.filter((g) => g !== f).forEach((g, i) => pornire(g, i + 1));
+  for (let c = 0; c < galeti.length; c++) { const l = galeti[c]; if (!l) continue; for (let q = 0; q < l.length; q++) { const i = l[q]; if ((cost[i] | 0) !== c) continue; const x = i % w; for (const j of [i - w, i + w, x ? i - 1 : -1, x < w - 1 ? i + 1 : -1]) if (j >= 0 && j < m.length && m[j] > 0.4) pune(j, cost[i] + 1 + Math.min(60, (Math.abs(d[i * 4] - d[j * 4]) + Math.abs(d[i * 4 + 1] - d[j * 4 + 1]) + Math.abs(d[i * 4 + 2] - d[j * 4 + 2])) * 0.12) + (Math.abs(d[j * 4] - medii[al[i]][0]) + Math.abs(d[j * 4 + 1] - medii[al[i]][1]) + Math.abs(d[j * 4 + 2] - medii[al[i]][2])) * 0.025, al[i]); } }
+  const viz = al.map((v) => v === 0 ? 1 : 0);
+  const r = new Uint8Array(w * h), sum = [0, 0, 0]; let n = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x; let v = m[i]; if (!v) continue;
+    if (al[i] > 0) continue;
+    if (!viz[i]) { let l = false; for (let q = -2; q <= 2 && !l; q++) for (let z = -2; z <= 2; z++) { const e = i + q * w + z; if (e >= 0 && e < viz.length && viz[e]) { l = true; break; } } if (!l) continue; }
+    v = lin01(0.3, 0.72, v); r[i] = v * 255; if (v > 0.8) { sum[0] += d[i * 4]; sum[1] += d[i * 4 + 1]; sum[2] += d[i * 4 + 2]; n++; }
+  }
+  return { data: r, width: w, height: h, cul: n ? sum.map((v) => v / n / 255) : [0.3, 0.24, 0.2], gasit: n > (L * k) ** 2 * 0.02 };
+}
 
 const B = 16;
 const cheie = (d, i) => (d[i] * B >> 8) * B * B + (d[i + 1] * B >> 8) * B + (d[i + 2] * B >> 8);

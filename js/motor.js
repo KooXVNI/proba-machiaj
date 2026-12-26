@@ -28,11 +28,12 @@ const FS = {
   maxim: CAP + `uniform sampler2D uT,uB; void main(){ o = max(texture(uT,v), texture(uB,v)); }`,
 
   // pielea: ovalul feței, mai puțin părul sau ramele căzute peste ea
-  piele: CAP + `uniform sampler2D uT,uPoza; uniform vec3 uTen;
+  piele: CAP + `uniform sampler2D uT,uPoza; uniform vec3 uTen; uniform float uSticla;
   vec2 cr(vec3 c){ float l=lum(c); return vec2(c.r-l, c.b-l)/max(l,.08); }
   void main(){ float m = texture(uT,v).r; vec3 c = texture(uPoza,v).rgb;
     float d = distance(cr(c), cr(uTen)); float l = lum(c)/max(lum(uTen),.05);
     float k = (1.-smoothstep(.45,.85,d)) * smoothstep(.16,.38,l);
+    k = max(k, uSticla*smoothstep(1.02,1.25,c.b/max(max(c.r,c.g),.02))*smoothstep(.2,.4,l));     // pleoapa sub reflexia ochelarilor
     o = vec4(m*k); }`,
 
   // poza reparată: amestec cu originalul, claritate doar pe detalii, grăunte fin
@@ -92,8 +93,10 @@ const FS = {
       vec3 b = lin(texture(uBlur,v).rgb); float lb = max(lum(b),.004), g = clamp(lr*.97/lb-1.,0.,.9)*m*uK;
       t = C*(1.+g); vec3 cr = uRef/lr*lum(t); t = mix(t, cr*mix(vec3(1.),clamp(C/max(b*l/lb,vec3(.003)),.7,1.4),.8), m*uK*.35);
     } else if(uMod==5){     // tuș, gene: la fel de închis ca cel mai închis ton din poză
-      vec3 n = (uCol*.9 + uNegru)*(.85+.6*min(l,.5)); float ln = lum(n);
+      vec3 n = (uCol*.9 + uNegru*.6)*(.85+.6*min(l,.5)); float ln = lum(n);
       float peste = ln<.12 ? smoothstep(ln*.9, ln*1.5+.004, l) : 1.;       // un tuș închis nu deschide niciodată ce e sub el (păr, fundal)
+      float sticla = max(0., C.b - max(C.r, C.g)*1.12);                      // reflexia ochelarilor stă peste gene, nu sub ele
+      n = min(n + sticla*vec3(.27,.34,.7), max(C, n));
       t = mix(C, n, m*uK*peste);
     } else if(uMod==6){     // sprâncene: colorează firele, abia atinge pielea dintre ele
       float fir = 1.-smoothstep(.35,.85,r); vec3 pe = C*pow(clamp(R,vec3(.08),vec3(1.)), vec3(m*uK*.5));
@@ -256,13 +259,13 @@ export class Motor {
   pieleT(deseneaza, ten, sigmaPx, suf = '') {
     this.masca('oval', deseneaza, sigmaPx);
     const x = this.t('piele0', this.mW, this.mH);
-    this.trece('piele', x, { uT: this.tex.m_oval, uPoza: this.pozaT }, { uTen: ten });
+    this.trece('piele', x, { uT: this.tex.m_oval, uPoza: this.pozaT }, { uTen: ten, uSticla: 0 });
     return this.blur(x, 'piele' + suf, this.mW, this.mH, Math.max(1, sigmaPx * 0.35), 'r8');
   }
 
   // pielea largă: ovalul, fără păr și fundal, judecat pe poza difuză ca genele și cutele să nu conteze
   zona(ten, suf) {
-    const x = this.t('zona0', this.mW, this.mH); this.trece('piele', x, { uT: this.tex.m_oval, uPoza: this.tex['pozaDif' + suf] }, { uTen: ten });
+    const x = this.t('zona0', this.mW, this.mH); this.trece('piele', x, { uT: this.tex.m_oval, uPoza: this.tex['pozaDif' + suf] }, { uTen: ten, uSticla: 0.75 });
     const y = this.t('zona1', this.mW, this.mH); this.trece('maxim', y, { uT: x, uB: this.tex['piele' + suf] });
     this.trece('masca', this.t('zona' + suf, this.mW, this.mH), { uT: y, uClip: this.tex['m_faraOchi' + suf] }, { uClipOn: 1, uPaintOn: 0, uAdd: 0, uG: 1.25 }); return this.tex['zona' + suf];
   }

@@ -1,4 +1,4 @@
-import { LAT0, punct3 } from './fete.js?v=9';
+import { LAT0, punct3 } from './fete.js?v=10';
 // Formele de machiaj, desenate din punctele feței (478 de puncte).
 // Fiecare funcție desenează alb pe negru; marginile difuze se fac apoi în motor.
 
@@ -222,7 +222,7 @@ export const DESEN = {
           const z = (k) => zar(sam + i * 7 + k), t = t0 + (t1 - t0) * Math.min(1, Math.max(0, (i + (z(1) - 0.5) * 1.3) / (nr - 1)));
           const viz = f.p ? dinTabel(f.viz.ochi[io], t) : 1; if (viz < 0.06) continue;
           const g = Math.floor(i / 2.6), tg = t0 + (t1 - t0) * (g * 2.6 + 1.1 + zar(sam + g) * 0.6) / (nr - 1), q = peLinie(linie, t), qg = peLinie(linie, Math.min(t1, tg));
-          const ev = (0.62 - 0.98 * t + (z(2) - 0.5) * 0.16) * lat, l = lung * (0.42 + 0.62 * Math.sin(Math.PI * Math.min(1, (1 - t) * 0.82 + 0.16))) * (0.62 + 0.5 * z(3)) * (0.55 + 0.45 * viz);
+          const ev = (0.62 - 0.98 * t + (z(2) - 0.5) * 0.16) * lat, l = lung * (0.42 + 0.62 * Math.sin(Math.PI * Math.min(1, (1 - t) * 0.62 + 0.06))) * (0.62 + 0.5 * z(3)) * (0.55 + 0.45 * viz);
           const pas = (fata, urca, lateral) => f.p ? in2(f, [lateral * ev * l, -urca * sus * l, fata * l]) : { x: lateral * ev * l * w, y: -urca * sus * l * w };
           const d1 = pas(0.3, 0.16, 0.5), d2 = pas(0.52, 0.68, 1), c = { x: q.x + d1.x, y: q.y + d1.y }, v = { x: q.x + d2.x + (qg.x - q.x) * 0.5, y: q.y + d2.y + (qg.y - q.y) * 0.5 };
           const gr = w * (0.0012 + 0.0010 * z(4)) * (sus < 0 ? 0.62 : 1), nr1 = norm({ x: -(c.y - q.y), y: c.x - q.x }), nr2 = norm({ x: -(v.y - c.y), y: v.x - c.x });
