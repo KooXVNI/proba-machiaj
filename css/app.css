@@ -41,9 +41,18 @@ h1{font-size:34px;line-height:1.1;font-weight:650;letter-spacing:-.02em;text-wra
 .et{position:absolute;top:12px;font-size:13px;font-weight:600;background:#000a;padding:3px 9px;border-radius:12px;pointer-events:none}
 .et.st{right:32px}.et.dr{left:32px}
 .cerc{position:absolute;border:1.5px solid #fff;box-shadow:0 0 0 1px #0007;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%)}
-.fete{position:absolute;left:10px;bottom:10px;display:flex;gap:8px}
-.fete button{background:#000a;border-radius:18px;padding:8px 14px;font-size:14px;font-weight:600;min-height:36px;color:#bbb}
-.fete button[aria-pressed=true]{background:#fff;color:#1a1a1a}
+.fete{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.inel{position:absolute;border-radius:50%;border:2px dashed #fff;box-shadow:0 0 0 1px #0006,inset 0 0 0 1px #0004;pointer-events:auto;touch-action:manipulation}
+.inel[aria-pressed=true]{border:3px solid #fff}.inel.stins{pointer-events:none;opacity:.35}
+.inel span{position:absolute;right:8%;bottom:6%;width:28px;height:28px;border-radius:50%;background:#000b;border:2px solid #fff;display:grid;place-items:center;font-size:15px;font-weight:700;line-height:1}
+.inel[aria-pressed=true] span{background:#fff;color:#1a1a1a}
+.linii{position:absolute;inset:0}.linii polyline{fill:none;stroke:#fff;stroke-width:1.5;opacity:.85;filter:drop-shadow(0 0 1.5px #000)}
+.prins{position:absolute;width:0;height:0;pointer-events:auto;touch-action:none;cursor:grab}
+.prins i{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;border:2px solid #fff;background:#c2182f;box-shadow:0 0 3px #000}
+.prins b{position:absolute;left:-22px;top:4px;width:44px;height:44px}
+.prins b::after{content:"";position:absolute;left:9px;top:10px;width:26px;height:26px;border-radius:50%;background:#fffd;box-shadow:0 1px 4px #0009}
+.prins.sus b{top:-48px}
+.alege{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ridicat);border-radius:14px;padding:8px 8px 8px 16px;margin-bottom:8px}
 .anunt{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#000c;padding:10px 16px;border-radius:20px;font-size:15px;text-align:center;width:max-content;max-width:calc(100% - 28px)}
 
 .panou{background:var(--panou);padding:14px 16px 12px;height:min(40dvh,360px);overflow-y:auto;overscroll-behavior:contain}

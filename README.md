@@ -14,7 +14,7 @@ Aplicație web în care încerci machiajul pe o poză. Totul se reglează din sl
 - **Look-uri:** cinci puncte de pornire, plus look-urile tale, păstrate pe telefon.
 - **Înainte și după:** o linie pe care o tragi peste poză.
 - **Cameră cu ghid:** spune dacă ești prea aproape, dacă lumina vine dintr-o parte sau dacă telefonul e înclinat.
-- **Mai multe fețe:** până la patru, fiecare pornită sau oprită separat.
+- **Alegi fața:** în pozele cu mai mulți oameni, machiajul merge doar pe fețele atinse. O față nedetectată se adaugă de mână, cu câteva puncte.
 
 Aplicația schimbă doar culoarea și lumina. Forma feței și a corpului rămâne cea din poză.
 

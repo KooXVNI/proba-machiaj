@@ -52,6 +52,21 @@ export async function gasesteFete(img, W, H) {
   return fete.sort((a, b) => cutie(a).x - cutie(b).x).slice(0, 4);
 }
 
+// Caută o față într-un loc anume, la mai multe mărimi și înclinări
+export async function cautaIn(img, W, H, cx, cy, marimi, unghiuri) {
+  await pregatesteFata(); const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 640;
+  for (const u of unghiuri) for (const m of marimi) {
+    const k = 640 / m, cs = Math.cos(u), sn = Math.sin(u);
+    x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#777'; x.fillRect(0, 0, 640, 640);
+    x.setTransform(k * cs, -k * sn, k * sn, k * cs, 320 - k * (cs * cx + sn * cy), 320 - k * (-sn * cx + cs * cy)); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, W, H);
+    fm.reset(); let r = await cadru(c); if (r.length) r = await cadru(c);
+    const bun = r.map((f) => ({ f, b: cutie(f) })).filter(({ b }) => Math.abs(b.x + b.w / 2 - 0.5) < b.w * 0.55 && Math.abs(b.y + b.h / 2 - 0.5) < b.h * 0.55).sort((a, b) => b.b.h - a.b.h)[0];
+    if (bun) return bun.f.map((q) => { const dx = (q.x - 0.5) * m, dy = (q.y - 0.5) * m; return { x: (cx + dx * cs - dy * sn) / W, y: (cy + dx * sn + dy * cs) / H }; });
+  }
+  return null;
+}
+export const cutieFata = (f) => cutie(f);
+
 let ss = null, ssGata = null, rezS = null;
 export function pregatestePersoana() {
   return ssGata ??= (async () => {
