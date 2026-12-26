@@ -7,6 +7,7 @@ Aplicație web în care încerci machiajul pe o poză. Totul se reglează din sl
 ## Ce face
 
 - **Machiaj:** fond de ten și anticearcăn, contur, iluminator, blush, fard, tuș, gene, sprâncene, ruj cu creion și luciu.
+- **Reparare:** scoate automat granulația și pătrățelele din pozele făcute în lumină slabă, fără să netezească pielea.
 - **Culori:** lentile și vopsea de păr.
 - **Poză:** fundal estompat sau colorat, lumină, contrast, umbre, căldură, saturație, rotire.
 - **Corecturi manuale:** pensulă și radieră pentru fiecare produs, mărire cu două degete, anulare și refacere.

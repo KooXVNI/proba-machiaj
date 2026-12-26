@@ -1,6 +1,6 @@
 // Estimarea zonei de păr: pornește de la culoarea din jurul frunții și o deosebește
 // de piele, haine și fundal. E o estimare; utilizatorul o corectează cu pensula.
-import { OVAL } from './masti.js?v=3';
+import { OVAL } from './masti.js?v=4';
 
 const B = 16;
 const cheie = (d, i) => (d[i] * B >> 8) * B * B + (d[i + 1] * B >> 8) * B + (d[i + 2] * B >> 8);

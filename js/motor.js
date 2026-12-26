@@ -33,6 +33,17 @@ const FS = {
     float k = (1.-smoothstep(.45,.85,d)) * smoothstep(.16,.38,l);
     o = vec4(m*k); }`,
 
+  // poza reparată: amestec cu originalul, claritate doar pe detalii, grăunte fin
+  baza: CAP + `uniform sampler2D uT,uCurat,uDif; uniform float uK,uClar,uGr; uniform vec2 uDim;
+  float hash(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+  float zg(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
+  void main(){ vec3 q0 = texture(uT,v).rgb, q1 = texture(uCurat,v).rgb; float y0 = lum(q0), y1 = lum(q1);
+    vec3 c = mix(q0-y0, q1-y1, min(1.,uK*1.25)) + mix(y0, y1, uK);      // culoarea se curăță mai tare decât textura
+    vec3 b = texture(uDif,v).rgb; float d = lum(c)-lum(b);
+    float w = smoothstep(.006,.03,abs(d)); d = d*w*uClar*1.5; d = d/(1.+abs(d)*6.); c += d;
+    float L = lum(c); vec2 g = v*uDim/max(1.,uDim.x/1500.); float n = (zg(g*.8)-.5)*1.1+(zg(g*.34+31.)-.5)*.9+(hash(floor(g)+7.)-.5)*.35;
+    c += n*uGr*.11*(.35+.65*smoothstep(0.,.35,L)*(1.-smoothstep(.7,1.,L))); o = vec4(clamp(c,0.,1.),1.); }`,
+
   // aduce o mască mică la rezoluția pozei, urmând marginile reale din imagine
   rafinare: CAP + `uniform sampler2D uT,uPoza; uniform vec2 uPas;
   void main(){ vec3 c = texture(uPoza,v).rgb; float s=0., w=0.;
@@ -199,7 +210,18 @@ export class Motor {
     this.mW = Math.round(w * k); this.mH = Math.round(h * k);
     this.panza.width = w; this.panza.height = h;
     this.ctx.imageSmoothingQuality = 'high'; this.ctx.drawImage(sursa, 0, 0, w, h);
-    this.pozaT = this.urca('poza', this.panza);
+    this.origT = this.pozaT = this.urca('poza', this.panza); this.curatT = null;
+  }
+
+  curat(sursa) {
+    this.panza.width = this.W; this.panza.height = this.H; this.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    this.ctx.imageSmoothingQuality = 'high'; this.ctx.drawImage(sursa, 0, 0, this.W, this.H); this.curatT = this.urca('curat', this.panza);
+  }
+  baza(k, clar, gr) {
+    const c = this.curatT || this.origT; if (!this.curatT) k = 0;
+    if (!(k > 0 || clar > 0 || gr > 0)) { this.pozaT = this.origT; return; }
+    const b = this.blur(c, 'bazaDif', this.W, this.H, Math.max(0.7, this.W / 1100), 'rgba'), d = this.t('baza', this.W, this.H, 'rgba');
+    this.trece('baza', d, { uT: this.origT, uCurat: c, uDif: b }, { uK: k, uClar: clar, uGr: gr, uDim: [this.W, this.H] }); this.pozaT = d;
   }
 
   // forma (desenată în 2D, coordonate 0..1 x mărime) -> mască difuză
@@ -258,7 +280,7 @@ export class Motor {
     const d = pp[i];
     const areF = fin.tipF > 0 && this.tex.m_fundal && (fin.tipF > 1 || this.fundalT);
     this.trece('final', d, { uSrc: src, uMask: this.tex.m_fundal, uFundal: this.fundalT }, { uLum: fin.lum, uCon: fin.con, uCald: fin.cald, uSat: fin.sat, uUmb: fin.umb, uTipF: areF ? fin.tipF : 0, uF1: fin.f1, uF2: fin.f2 });
-    this.trece('ecran', null, { uT: d, uPoza: this.pozaT }, { uTaie: taie });
+    this.trece('ecran', null, { uT: d, uPoza: this.origT }, { uTaie: taie });
     if (gl.getError() === gl.OUT_OF_MEMORY || gl.isContextLost()) throw new Error('memorie');
   }
 

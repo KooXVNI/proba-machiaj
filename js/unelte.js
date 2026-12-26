@@ -3,6 +3,9 @@ const s = (cheie, nume, val, tip = '', min = 0, max = 100) => ({ cheie, nume, va
 // tip 'm' = schimbă forma măștii, 'i' = intensitatea principală
 
 export const UNELTE = [
+  { id: 'repara', nume: 'Repară',
+    ctrl: [s('curat', 'Scoate zgomotul', 0, 'b'), s('clar', 'Claritate', 0, 'b'), s('graunte', 'Grăunte fin', 0, 'b')],
+    nota: 'Pentru poze făcute în lumină slabă, cu granulație sau pătrățele. Grăuntele fin ține pielea să nu pară de plastic.' },
   { id: 'ten', nume: 'Ten', titluCul: 'Nuanța fondului de ten', pensula: 'ten',
     culori: ['#f6dcc8', '#efcdb1', '#e6bb98', '#d9a67f', '#c78d63', '#ab7149', '#8a5636', '#633a24', '#43271a'], cheieCul: 'nuanta',
     ctrl: [s('intens', 'Acoperire', 0, 'i'), s('nuanta', 'Cât prinde nuanța', 0), s('cearcan', 'Anticearcăn', 0), s('fin', 'Margini difuze', 40, 'm')] },

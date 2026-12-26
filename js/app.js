@@ -1,9 +1,10 @@
-import { Motor, hexRgb } from './motor.js?v=3';
-import { DESEN, piele, faraOchi, latimeFata } from './masti.js?v=3';
-import { UNELTE, UNEALTA, LOOKURI, valoriPornire } from './unelte.js?v=3';
-import { pregatesteFata, gasesteFete, decupeaza } from './detectare.js?v=3';
-import { estimeazaPar, unesteParul } from './par.js?v=3';
-import { deschideCamera } from './camera.js?v=3';
+import { Motor, hexRgb } from './motor.js?v=4';
+import { DESEN, piele, faraOchi, latimeFata } from './masti.js?v=4';
+import { UNELTE, UNEALTA, LOOKURI, valoriPornire } from './unelte.js?v=4';
+import { pregatesteFata, gasesteFete, decupeaza } from './detectare.js?v=4';
+import { estimeazaPar, unesteParul } from './par.js?v=4';
+import { masoara, curata, propune } from './curatare.js?v=4';
+import { deschideCamera } from './camera.js?v=4';
 
 const $ = (i) => document.getElementById(i);
 const el = (tag, atr = {}, ...copii) => { const e = document.createElement(tag); for (const k in atr) { if (k === 'cls') e.className = atr[k]; else if (k.startsWith('on')) e[k] = atr[k]; else if (k === 'c') e.style.setProperty('--c', atr[k]); else if (atr[k] !== undefined) e.setAttribute(k, atr[k]); } e.append(...copii); return e; };
@@ -34,7 +35,7 @@ async function deschide(sursa, pastreaza = false) {
   P = nou; urme = []; motor.poza(P.mic, P.w, P.h); panzePensula.clear();
   for (const t in motor.tex) if (/^(m_|p_)/.test(t)) { motor.gl.deleteTexture(motor.tex[t].id); delete motor.tex[t]; }
   if (!pastreaza) { V = valoriPornire(); unealta = 'lookuri'; oprestePensula(); }
-  else if (V.fundal.mod !== 'original' || V.par.intens) setTimeout(() => nevoie(), 0);
+  else if (V.fundal.mod !== 'original' || V.par.intens || V.repara.curat) setTimeout(() => nevoie(), 0);
   istoric = []; poz = -1; memoreaza(); incadreaza(); arata(); panou(); paleta(); feteUI();
   anunta('Caut fața în poză…', 0);
   const asta = P;
@@ -43,7 +44,18 @@ async function deschide(sursa, pastreaza = false) {
   if (!P.fete.length) anunta('Nu am găsit o față. Încearcă o poză din față, mai luminoasă. Fundalul și reglajele pozei merg oricum.', 9000);
   else anunta(null);
   feteUI(); toateMastile(); arata(); panou();
+  if (P.fete.length && !pastreaza) setTimeout(() => { if (P === asta && !V.repara.curat && propune(masurat())) anunta('Poza are granulație. Încearcă „Repară”.', 5000); }, 400);
 }
+const masurat = () => (P.masura ??= masoara(P.src));
+
+async function reparaAutomat() {
+  if (!P) return; anunta('Măsor zgomotul…', 0); await new Promise((r) => setTimeout(r, 40));
+  const v = propune(masurat());
+  if (!v) { anunta('Poza e deja curată. Poți ridica puțin claritatea.', 4500); return; }
+  Object.assign(V.repara, v); memoreaza(); panou(); paleta(); await nevoie(); dupaBaza(); arata();
+}
+// măștile care se sprijină pe poză se refac după ce se schimbă baza
+const dupaBaza = () => ['baza', 'piele', 'ten', 'contur', 'iluminator', 'blush', 'buze', 'fundal', 'par'].forEach((t) => murdar.add(t));
 
 /* ---------- măști ---------- */
 const MOALE = { ten: 0.09, contur: 0.1, iluminator: 0.065, blush: 0.07, fard: 0.05, tus: 0.009, sprancene: 0.008, buze: 0.014, lentile: 0.01 };
@@ -81,6 +93,7 @@ function pensulaT(m, id, w, h, cache) {
 function faMasti(m, ids, cache) {
   const f = feteActive(), kS = m.W;
   m.negru = P.negru;
+  if (ids.has('baza')) { if (P.curat && !m.curatT) m.curat(P.curat); const r = V.repara; m.baza(r.curat / 100, (r.clar / 100) ** 1.2, r.graunte / 100); }
   const lat = f.length ? f.reduce((s, q) => s + Math.hypot((q[454].x - q[234].x) * m.W, (q[454].y - q[234].y) * m.H), 0) / f.length : 0;
   const cu = (fn, val) => (c, w, h) => { for (const q of f) fn(c, q.map((t) => ({ x: t.x * w, y: t.y * h })), val); };
   const P_ = (id) => pensulaT(m, id, m.mW, m.mH, cache);
@@ -124,7 +137,7 @@ function masoaraLumina() {
   P.lumina = m.map((x) => linie(tarie) ** 0.8 * Math.min(1.25, Math.max(0.75, linie(x / l))) ** blind);
 }
 const linie = (x) => Math.max(0, x) ** 2.2;
-const TOATE = ['piele', 'ten', 'contur', 'iluminator', 'blush', 'fard', 'tus', 'gene', 'sprancene', 'buze', 'lentile', 'fundal', 'par'];
+const TOATE = ['baza', 'piele', 'ten', 'contur', 'iluminator', 'blush', 'fard', 'tus', 'gene', 'sprancene', 'buze', 'lentile', 'fundal', 'par'];
 let murdar = new Set();
 function toateMastile() {
   P.ten = culoareMedie([50, 280, 205, 425, 101, 330, 151, 9]);
@@ -135,7 +148,7 @@ function toateMastile() {
 
 /* ---------- desenare ---------- */
 let cerut = 0;
-function arata() { if (!cerut) cerut = requestAnimationFrame(() => { cerut = 0; if (!P || !motor) return; try { if (murdar.size) { const m = murdar; murdar = new Set(); if (P.ref) faMasti(motor, m, panzePensula); } motor.deseneaza(straturi(), finale(), compara ? taie : -1); } catch (e) { console.error(e); anunta('Telefonul nu are destulă memorie pentru poza asta. Încearcă una mai mică.', 8000); } }); }
+function arata() { if (!cerut) cerut = requestAnimationFrame(() => { cerut = 0; if (!P || !motor) return; try { if (murdar.size) { const m = murdar; murdar = new Set(); if (P.ref) faMasti(motor, m, panzePensula); else if (m.has('baza')) faMasti(motor, new Set(['baza']), panzePensula); } motor.deseneaza(straturi(), finale(), compara ? taie : -1); } catch (e) { console.error(e); anunta('Telefonul nu are destulă memorie pentru poza asta. Încearcă una mai mică.', 8000); } }); }
 
 function straturi() {
   const v = V, r = P.ref || {}, L = P.lumina || [1, 1, 1], tot = v.general.tot / 100;
@@ -168,6 +181,16 @@ function finale() {
 
 // Pregătește decuparea sau părul doar când e nevoie de ele
 async function nevoie() {
+  const a0 = P;
+  if (a0 && V.repara.curat > 0 && !a0.curat) {
+    a0.repar ??= (async () => {
+      anunta('Repar poza…', 0); await new Promise((r) => setTimeout(r, 30));
+      try { a0.curat = await curata(a0.src, a0.masura ??= masoara(a0.src)); if (P === a0) { anunta(null); dupaBaza(); arata(); } }
+      catch (e) { console.error(e); if (P === a0) anunta(e.message === 'fara-precizie' ? 'Telefonul ăsta nu poate scoate zgomotul. Merg claritatea și grăuntele fin.' : 'Nu am putut repara poza. Încearcă una mai mică.', 6000); }
+      finally { a0.repar = null; }
+    })();
+    await a0.repar; if (P !== a0) return;
+  }
   const asta = P, vreaF = V.fundal.mod !== 'original', vreaP = V.par.intens > 0 || unealta === 'par';
   if (!asta || (!(vreaF || vreaP)) || (asta.pers && (!vreaP || asta.par || !asta.fete.length))) return;
   if (asta.lucru) return asta.lucru;
@@ -200,8 +223,8 @@ function butoaneIstoric() { $('bInapoi').disabled = poz <= 0; $('bInainte').disa
 $('bInapoi').onclick = () => mergiLa(poz - 1); $('bInainte').onclick = () => mergiLa(poz + 1);
 
 /* ---------- paletă și panou ---------- */
-const SEMN = { lookuri: '<path d="M12 4l2 5.500 5.500 2-5.500 2-2 5.500-2-5.500-5.500-2 5.500-2z"/>', fundal: '<path d="M4 18l5-6 4 4 3-3 4 5M4 5h16v14H4z"/>', poza: '<path d="M5 7h14M5 12h14M5 17h14M9 5v4M15 10v4M8 15v4"/>' };
-const folosit = (id) => { if (id === 'lookuri') return false; const v = V[id], p = valoriPornire()[id]; if (id === 'fundal') return v.mod !== 'original'; if (id === 'poza') return JSON.stringify(v) !== JSON.stringify(p); return ['intens', 'nuanta', 'cearcan', 'pliu', 'creion', 'luciu'].some((k) => v[k] > 0); };
+const SEMN = { repara: '<path d="M5 19L15 9M13 5l1 2 2 1-2 1-1 2-1-2-2-1 2-1zM19 11l.7 1.400 1.400.7-1.400.7L19 15.200l-.7-1.400-1.400-.7 1.400-.7z"/>', lookuri: '<path d="M12 4l2 5.500 5.500 2-5.500 2-2 5.500-2-5.500-5.500-2 5.500-2z"/>', fundal: '<path d="M4 18l5-6 4 4 3-3 4 5M4 5h16v14H4z"/>', poza: '<path d="M5 7h14M5 12h14M5 17h14M9 5v4M15 10v4M8 15v4"/>' };
+const folosit = (id) => { if (id === 'lookuri') return false; const v = V[id], p = valoriPornire()[id]; if (id === 'fundal') return v.mod !== 'original'; if (id === 'poza' || id === 'repara') return JSON.stringify(v) !== JSON.stringify(p); return ['intens', 'nuanta', 'cearcan', 'pliu', 'creion', 'luciu'].some((k) => v[k] > 0); };
 function paleta() {
   const n = $('paleta');
   if (!n.children.length) for (const u of [{ id: 'lookuri', nume: 'Look-uri' }, ...UNELTE]) {
@@ -230,14 +253,14 @@ function slider(u, c) {
   const v = V[u.id], id = `s-${u.id}-${c.cheie}`, o = el('output', { for: id }), i = el('input', { type: 'range', id, min: c.min, max: c.max, step: 1 });
   const pune = () => { const x = +i.value, a = (x - c.min) / (c.max - c.min) * 100, z = (0 - c.min) / (c.max - c.min) * 100, st = Math.min(a, z), l = Math.abs(a - z); i.style.setProperty('--l', l + '%'); i.style.setProperty('--a', l >= 100 ? '0' : st / (100 - l) * 100 + '%'); o.value = x; };
   i.value = v[c.cheie]; pune();
-  i.oninput = () => { v[c.cheie] = +i.value; pune(); if (c.tip === 'm') murdar.add(u.id); if (c.tip === 'f') murdar.add('raza'); if (u.id === 'par') nevoie(); arata(); };
-  i.onchange = () => { memoreaza(); paleta(); };
+  i.oninput = () => { v[c.cheie] = +i.value; pune(); if (c.tip === 'm') murdar.add(u.id); if (c.tip === 'f') murdar.add('raza'); if (c.tip === 'b') { murdar.add('baza'); if (c.cheie === 'curat') nevoie(); } if (u.id === 'par') nevoie(); arata(); };
+  i.onchange = () => { if (c.tip === 'b') { dupaBaza(); arata(); } memoreaza(); paleta(); };
   return el('div', { cls: 'rand' }, el('label', { for: id }, c.nume), i, o);
 }
 
 const aleMele = () => { try { return JSON.parse(localStorage.getItem('lookuri') || '[]'); } catch { return []; } };
 const pastreazaLook = (l) => { try { localStorage.setItem('lookuri', JSON.stringify(l)); return true; } catch { return false; } };
-function aplicaLook(v) { const b = valoriPornire(); for (const k in b) if (k !== 'poza' && k !== 'fundal' && k !== 'general') V[k] = { ...b[k], ...(v[k] || {}) }; TOATE.forEach((t) => t !== 'piele' && murdar.add(t)); memoreaza(); nevoie(); arata(); paleta(); panou(); }
+function aplicaLook(v) { const b = valoriPornire(); for (const k in b) if (k !== 'poza' && k !== 'fundal' && k !== 'general' && k !== 'repara') V[k] = { ...b[k], ...(v[k] || {}) }; TOATE.forEach((t) => t !== 'piele' && murdar.add(t)); memoreaza(); nevoie(); arata(); paleta(); panou(); }
 
 function panou() {
   const n = $('panou'); if (!P) return;
@@ -260,7 +283,8 @@ function panou() {
   }
   const u = UNEALTA[unealta], v = V[u.id];
   n.style.setProperty('--cul', u.culori && u.id !== 'fundal' ? v.cul : '#e8e8e8');
-  n.append(el('div', { cls: 'cap' }, el('h2', {}, u.nume), el('button', { onclick: () => { V[u.id] = valoriPornire()[u.id]; if (urme.some((x) => x.id === u.id)) { urme = urme.filter((x) => x.id !== u.id); panzePensula.delete(u.id); } murdar.add(u.id); memoreaza(); arata(); paleta(); panou(); } }, 'Resetează')));
+  n.append(el('div', { cls: 'cap' }, el('h2', {}, u.nume), el('button', { onclick: () => { V[u.id] = valoriPornire()[u.id]; if (urme.some((x) => x.id === u.id)) { urme = urme.filter((x) => x.id !== u.id); panzePensula.delete(u.id); } murdar.add(u.id); if (u.id === 'repara') dupaBaza(); memoreaza(); arata(); paleta(); panou(); } }, 'Resetează')));
+  if (u.id === 'repara') n.append(el('button', { cls: 'plin lat', onclick: reparaAutomat }, 'Repară automat'));
   if (u.moduri) { const r = el('div', { cls: 'chipuri' }); for (const [k, t] of u.moduri) r.append(el('button', { cls: 'chip', 'aria-pressed': v.mod === k, onclick: () => { v.mod = k; murdar.add('raza'); memoreaza(); nevoie(); arata(); paleta(); panou(); } }, t)); n.append(r); }
   if (u.culori && (!u.moduri || v.mod === 'culoare')) n.append(el('p', { cls: 'et-cul' }, u.titluCul), mostre(u, 'cul', u.culori));
   if (u.culori2) n.append(el('p', { cls: 'et-cul' }, u.titluCul2), mostre(u, 'cul2', u.culori2));
@@ -353,11 +377,11 @@ $('bCompara').onclick = () => { compara = !compara; $('bCompara').setAttribute('
 
 /* ---------- salvare ---------- */
 async function exporta(limita = MAXIM) {
-  await P.lucru;
+  await P.repar; await P.lucru;
   const c = document.createElement('canvas'), m = new Motor(c, { fin: false });
   try {
     const mx = Math.min(limita, m.gl.getParameter(m.gl.MAX_TEXTURE_SIZE)), k = Math.min(1, mx / Math.max(P.W, P.H)), w = Math.round(P.W * k), h = Math.round(P.H * k);
-    m.poza(P.src, w, h); if (P.ref) faMasti(m, new Set(TOATE), null); m.deseneaza(straturi(), finale(), -1);
+    m.poza(P.src, w, h); faMasti(m, new Set(P.ref ? TOATE : ['baza']), null); m.deseneaza(straturi(), finale(), -1);
     const b = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.95)); if (!b) throw new Error('memorie');
     return { b, w, h };
   } finally { m.inchide(); }
@@ -377,7 +401,7 @@ $('bSalveaza').onclick = async () => {
 };
 $('dInchide').onclick = () => $('dSalvare').close();
 $('dLook').addEventListener('close', () => {
-  if ($('dLook').returnValue !== 'da') return; const v = JSON.parse(JSON.stringify(V)); delete v.poza; delete v.fundal; delete v.general;
+  if ($('dLook').returnValue !== 'da') return; const v = JSON.parse(JSON.stringify(V)); delete v.poza; delete v.fundal; delete v.general; delete v.repara;
   const ok = pastreazaLook([...aleMele(), { nume: $('lNume').value.trim() || 'Look', v }]); anunta(ok ? 'Look păstrat pe telefon' : 'Browserul nu permite păstrarea look-urilor'); panou();
 });
 
