@@ -1,5 +1,5 @@
 // Camera cu ghid: distanță, înclinare și lumină, înainte să faci poza.
-import { cadru, pregatesteFata } from './detectare.js';
+import { cadru, pregatesteFata } from './detectare.js?v=3';
 
 const $ = (i) => document.getElementById(i);
 let flux = null, fata = 'user', activa = false, gata = null, ultima = null, sesiune = 0;

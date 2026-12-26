@@ -20,8 +20,8 @@ const FS = {
     o = s/w; }`,
 
   // forma difuză x limita x corecturile făcute cu pensula (R = adăugat, G = șters)
-  masca: CAP + `uniform sampler2D uT,uClip,uPaint; uniform float uClipOn,uPaintOn,uAdd;
-  void main(){ float m = texture(uT,v).r; m *= mix(1., texture(uClip,v).r, uClipOn);
+  masca: CAP + `uniform sampler2D uT,uClip,uPaint; uniform float uClipOn,uPaintOn,uAdd,uG;
+  void main(){ float m = min(1., texture(uT,v).r*uG); m *= mix(1., texture(uClip,v).r, uClipOn);
     if(uPaintOn>.5){ vec4 p = texture(uPaint,v); m = clamp(m*(1.-p.g) + p.r*uAdd, 0., 1.); }
     o = vec4(m); }`,
 
@@ -42,38 +42,57 @@ const FS = {
 
   fundalPre: CAP + `uniform sampler2D uT,uMask; void main(){ float p = 1.-texture(uMask,v).r; p*=p; o = vec4(texture(uT,v).rgb*p, p); }`,
 
-  strat: CAP + `uniform sampler2D uSrc,uMask,uBlur; uniform int uMod; uniform vec3 uCol; uniform float uK,uA,uB,uRef; uniform vec2 uDim;
+  // prinde marginea reală a buzelor și lasă dinții și luciul neacoperiți
+  buze: CAP + `uniform sampler2D uT,uPoza; uniform vec2 uPas; uniform float uRef;
+  void main(){ vec3 c = texture(uPoza,v).rgb; float s=0., w=0., m0 = texture(uT,v).r;
+    for(int y=-3;y<=3;y++) for(int x=-3;x<=3;x++){ vec2 q = v+vec2(x,y)*uPas; vec3 e = texture(uPoza,q).rgb-c;
+      float g = exp(-float(x*x+y*y)/9. - dot(e,e)*70.); s += texture(uT,q).r*g; w += g; }
+    float m = mix(m0, smoothstep(.15,.85,s/w), .7)*smoothstep(0.,.12,max(m0,s/w));
+    float M = max(c.r,max(c.g,c.b)), sat = (M-min(c.r,min(c.g,c.b)))/max(M,.05);
+    float dinte = (1.-smoothstep(.16,.3,sat))*smoothstep(1.15,1.5,lum(c)/max(uRef,.05));
+    o = vec4(m*(1.-dinte)); }`,
+
+  // Culorile se amestecă în lumină liniară. Pigmentul e un filtru peste piele (raport
+  // țintă / culoarea zonei), deci porii, umbrele și nuanțele pielii rămân vizibile.
+  strat: CAP + `uniform sampler2D uSrc,uMask,uBlur; uniform int uMod; uniform vec3 uCol,uRef; uniform float uK,uA,uB,uC,uNegru; uniform vec2 uDim;
+  vec3 lin(vec3 c){ return pow(max(c,0.),vec3(2.2)); }
   float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
-  float sclipici(){ vec2 g = floor(v*uDim/max(1.,uDim.x/900.)); float h = hash(g); return smoothstep(.9,1.,h); }
+  float sclipici(){ float g = max(1.,uDim.x/1100.); vec2 q = v*uDim/g; vec2 i=floor(q), f=fract(q)-.5; float h = hash(i); return smoothstep(.93,1.,h)*smoothstep(.5,.1,length(f)); }
   void main(){
-    vec3 c = texture(uSrc,v).rgb; float m = texture(uMask,v).r; float L = lum(c); float r = L/max(uRef,.04); vec3 t = c;
-    if(uMod==0){            // pigment: ruj, blush, fard. Păstrează umbrele și textura.
-      t = uCol*pow(clamp(r,.1,2.4), uA); t += vec3(max(0.,r-1.35)*.22*uRef);
-      t += uB*sclipici()*vec3(1.,.96,.9)*.5*clamp(r,.3,1.3);
-      t = mix(c, clamp(t,0.,1.), m*uK);
-    } else if(uMod==1){     // contur: umbră caldă
-      t = c*mix(vec3(1.), uCol, m*uK);
-    } else if(uMod==2){     // iluminator
-      float g = m*uK*(.25+.75*clamp(r,0.,1.3)); t = c + (1.-c)*uCol*g*.62; t += uB*sclipici()*m*uK*.35*uCol;
-    } else if(uMod==3){     // fond de ten
-      vec3 b = texture(uBlur,v).rgb; float d = L/max(lum(b),.03); d = pow(clamp(d,.4,1.8), mix(1.,.5,uK));
-      vec3 e = b*d; t = mix(c, e, m*uK*.85); vec3 n = uCol*clamp(lum(t)/max(uRef,.04),0.,1.7); t = mix(t, clamp(n,0.,1.), m*uA*.8);
-    } else if(uMod==4){     // anticearcăn
-      vec3 n = uCol*(.45+.55*clamp(r,.3,1.3)); t = mix(c, max(c,n), m*uK*.8);
-    } else if(uMod==5){     // tuș, gene
-      t = mix(c, uCol*(.8+.35*L), m*uK);
-    } else if(uMod==6){     // sprâncene
-      t = mix(c, uCol*mix(1., clamp(r,.35,2.), .75), m*uK);
+    vec3 s = texture(uSrc,v).rgb, C = lin(s), t = C; float m = texture(uMask,v).r, l = lum(C), lr = max(lum(uRef),.004), r = l/lr;
+    vec3 R = clamp(uCol/max(uRef,vec3(.004)), vec3(.06), vec3(3.));
+    if(uMod==0){            // pigment: ruj, blush, fard. uA = cât din luciul natural rămâne, uC = mat
+      float sp = smoothstep(1.5,3.,r)*uA, d = m*uK*(1.-.7*sp);
+      t = C*pow(R, vec3(d));
+      t = mix(t, uCol*pow(clamp(r,.05,4.),.72), d*uC);
+      t += uB*sclipici()*m*vec3(1.,.95,.86)*clamp(l,0.,.6)*1.6;
+    } else if(uMod==1){     // contur: umbră, nu vopsea
+      t = C*pow(uCol, vec3(m*uK));
+    } else if(uMod==2){     // iluminator: întărește lumina care există deja
+      float g = m*uK*(.3+.7*smoothstep(.55,1.5,r)); t = C*(1.+g*uCol*1.05) + uCol*g*.035; t += uB*sclipici()*m*uK*uCol*clamp(l,0.,.6)*1.2;
+    } else if(uMod==3){     // fond de ten: uniformizează petele, păstrează porii
+      vec3 b = lin(texture(uBlur,v).rgb); float lb = max(lum(b),.004), d = l/lb;
+      float pas = smoothstep(.42,.78,d); float e = d<1. ? 1.-(1.-d)*(1.-.42*uK) : 1.+(d-1.)*(1.-.3*uK);
+      vec3 jos = mix(b, uRef*lb/lr, .55*uK); vec3 n = jos*e*mix(vec3(1.), clamp(C/max(b*d,vec3(.003)),.7,1.4), .75);
+      t = mix(C, n, m*pas*min(1.,uK*1.4)); t *= pow(R, vec3(m*uA*mix(.35,1.,pas)));
+    } else if(uMod==4){     // anticearcăn: ridică doar umbra largă
+      vec3 b = lin(texture(uBlur,v).rgb); float lb = max(lum(b),.004), g = clamp(lr*.97/lb-1.,0.,.9)*m*uK;
+      t = C*(1.+g); vec3 cr = uRef/lr*lum(t); t = mix(t, cr*mix(vec3(1.),clamp(C/max(b*l/lb,vec3(.003)),.7,1.4),.8), m*uK*.35);
+    } else if(uMod==5){     // tuș, gene: la fel de închis ca cel mai închis ton din poză
+      vec3 n = uCol*.9 + uNegru; t = mix(C, n*(.85+.6*min(l,.5)), m*uK);
+    } else if(uMod==6){     // sprâncene: colorează firele, abia atinge pielea dintre ele
+      float fir = 1.-smoothstep(.35,.85,r); vec3 pe = C*pow(clamp(R,vec3(.08),vec3(1.)), vec3(m*uK*.5));
+      float lc = max(lum(uCol),.004); vec3 fi = mix(C, uCol*(.45+.55*l/lc)*min(1.6,.6+l/lc*.4), m*uK*.8); t = mix(pe, fi, fir);
     } else if(uMod==7){     // lentile
-      float k = smoothstep(.55,.8,L); t = mix(c, clamp(uCol*(.22+1.7*L),0.,1.), m*uK*(1.-k));
+      float sp = smoothstep(.35,.6,l); vec3 n = uCol*(.12+.62*pow(clamp(r,.05,4.),.8)); t = mix(C, n, m*uK*.82*(1.-sp));
     } else if(uMod==8){     // păr
-      float l2 = pow(max(L,.001), mix(1.,.42,uA)); vec3 n = uCol*l2/max(lum(uCol),.06);
-      n = mix(n, vec3(l2), smoothstep(.55,1.,l2)*.6); n += uB*.35*smoothstep(1.1,2.4,r)*(1.-n);
-      t = mix(c, clamp(n,0.,1.), m*uK);
-    } else if(uMod==9){     // luciu pe buze
-      t = c + (1.-c)*m*uK*(.22+.5*smoothstep(1.,1.8,r));
+      float lc = max(lum(uCol),.004), l2 = pow(max(l,.0005), mix(1.,.55,uA)); l2 *= mix(1., clamp(lc/lr,.12,1.), .85);
+      vec3 ch = clamp((C/max(l,.002))/max(uRef/lr,vec3(.05)), .6, 1.6); vec3 n = uCol/lc*l2*pow(ch,vec3(.6));
+      n = mix(n, vec3(l2), smoothstep(.35,.9,l2)*.55); n *= 1.+uB*.9*smoothstep(1.2,3.,r); t = mix(C, n, m*uK);
+    } else if(uMod==9){     // luciu: întărește reflexiile buzelor
+      t = C + m*uK*(.05+.4*smoothstep(1.05,2.2,r))*(1.-C)*clamp(lr*3.,.3,1.);
     }
-    o = vec4(t,1.); }`,
+    o = vec4(pow(clamp(t,0.,1.),vec3(1./2.2)),1.); }`,
 
   final: CAP + `uniform sampler2D uSrc,uMask,uFundal; uniform float uLum,uCon,uCald,uSat,uUmb,uTipF; uniform vec3 uF1,uF2;
   void main(){ vec3 c = texture(uSrc,v).rgb;
@@ -184,7 +203,7 @@ export class Motor {
   }
 
   // forma (desenată în 2D, coordonate 0..1 x mărime) -> mască difuză
-  masca(nume, deseneaza, sigmaPx, { clip = null, pensula = null, adauga = 1 } = {}) {
+  masca(nume, deseneaza, sigmaPx, { clip = null, pensula = null, adauga = 1, tarie = 1 } = {}) {
     const s = Math.max(0, sigmaPx) * this.mW / this.W, q = Math.min(1, 4 / Math.max(s, 0.01));
     const w = Math.max(8, Math.round(this.mW * q)), h = Math.max(8, Math.round(this.mH * q));
     if (this.panza.width !== w || this.panza.height !== h) { this.panza.width = w; this.panza.height = h; }
@@ -192,13 +211,20 @@ export class Motor {
     deseneaza(c, w, h);
     const f = this.urca('forma', this.panza);
     const b = s > 0.35 ? this.blur(f, 'difuz', w, h, s * q, 'r8') : f;
-    this.trece('masca', this.t('m_' + nume, this.mW, this.mH), { uT: b, uClip: clip, uPaint: pensula }, { uClipOn: clip ? 1 : 0, uPaintOn: pensula ? 1 : 0, uAdd: adauga });
+    this.trece('masca', this.t('m_' + nume, this.mW, this.mH), { uT: b, uClip: clip, uPaint: pensula }, { uClipOn: clip ? 1 : 0, uPaintOn: pensula ? 1 : 0, uAdd: adauga, uG: tarie });
   }
 
   mascaDate(nume, date, { pensula = null, raza = 1 } = {}) {
     const f = this.urca('brut_' + nume, date, 'r8'), r = this.t('raf_' + nume, this.mW, this.mH);
     this.trece('rafinare', r, { uT: f, uPoza: this.pozaT }, { uPas: [raza / date.width / 2, raza / date.height / 2] });
-    this.trece('masca', this.t('m_' + nume, this.mW, this.mH), { uT: r, uPaint: pensula }, { uClipOn: 0, uPaintOn: pensula ? 1 : 0, uAdd: 1 });
+    this.trece('masca', this.t('m_' + nume, this.mW, this.mH), { uT: r, uPaint: pensula }, { uClipOn: 0, uPaintOn: pensula ? 1 : 0, uAdd: 1, uG: 1 });
+  }
+
+  // reașază masca buzelor pe conturul din poză
+  prindeBuze(nume, ref, pasPx) {
+    const m = this.tex['m_' + nume], c = this.t('copie_' + nume, m.w, m.h);
+    this.trece('copie', c, { uT: m }); this.trece('buze', m, { uT: c, uPoza: this.pozaT }, { uPas: [pasPx / this.W, pasPx / this.H], uRef: ref });
+    const b = this.blur(m, 'buzeF', m.w, m.h, Math.max(0.5, pasPx * 0.45 * this.mW / this.W), 'r8'); this.trece('copie', m, { uT: b });
   }
 
   pieleT(deseneaza, ten, sigmaPx) {
@@ -226,7 +252,7 @@ export class Motor {
     for (const s of straturi) {
       const m = this.tex['m_' + s.masca]; if (!m || (s.k <= 0 && !(s.a > 0 && s.mod === 3))) continue;
       const d = pp[i]; i ^= 1;
-      this.trece('strat', d, { uSrc: src, uMask: m, uBlur: this.difuzaT }, { uMod: s.mod, uCol: s.col || [0, 0, 0], uK: s.k, uA: s.a || 0, uB: s.b || 0, uRef: s.ref || 0.5, uDim: [this.W, this.H] });
+      this.trece('strat', d, { uSrc: src, uMask: m, uBlur: this.difuzaT }, { uMod: s.mod, uCol: s.col || [0, 0, 0], uK: s.k, uA: s.a || 0, uB: s.b || 0, uC: s.c || 0, uRef: s.ref || [0.2, 0.2, 0.2], uNegru: this.negru || 0, uDim: [this.W, this.H] });
       src = d;
     }
     const d = pp[i];

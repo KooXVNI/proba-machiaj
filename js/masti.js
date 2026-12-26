@@ -45,6 +45,8 @@ function peLinie(pts, t) {
   return pts[pts.length - 1];
 }
 
+// întâmplare fixă: aceeași poză dă mereu același desen
+const zar = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const alb = (ctx, a = 1) => { ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.strokeStyle = `rgba(255,255,255,${a})`; };
 const negru = (ctx) => { ctx.fillStyle = '#000'; ctx.strokeStyle = '#000'; };
 const p = (f, l) => l.map((i) => f[i]);
@@ -59,7 +61,7 @@ function pata(ctx, c, rx, ry, unghi, a) {
   if (a <= 0) return;
   ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(unghi); ctx.scale(rx, ry);
   const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-  g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(0.45, `rgba(255,255,255,${a * 0.72})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+  for (let i = 0; i <= 8; i++) g.addColorStop(i / 8, `rgba(255,255,255,${a * (Math.exp(-((i / 8) ** 2) * 3.2) - 0.0408) / 0.9592})`);
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.fill(); ctx.restore();
 }
 
@@ -131,24 +133,28 @@ export const DESEN = {
     }
   },
   fard(ctx, f, s) {
-    const h = 0.25 + 0.85 * s.inaltime / 100;
+    const h = 0.3 + 0.95 * s.inaltime / 100, T = 9;
     for (const o of OCHI) {
       const jos = pleoapaSus(f, o), tinta = [lerp(f[o.ext], f[o.pliu[0]], 0.9), ...p(f, o.pliu), lerp(f[o.int], f[o.pliu[6]], 0.35)];
-      const sus = jos.map((q, i) => lerp(q, tinta[i], h));
-      alb(ctx); ctx.beginPath(); curba(ctx, jos); curba(ctx, sus.reverse(), false, true); ctx.closePath(); ctx.fill();
-      if (s.jos > 0) dara(ctx, p(f, o.subGene).slice(0, 5).map((q, i) => lerp(q, f[o.jos[i]], 0.45)), latimeFata(f) * 0.016, s.jos / 100);
+      // straturi suprapuse: dens la gene, se pierde spre arcadă
+      for (let k = 1; k <= T; k++) {
+        const sus = jos.map((q, i) => lerp(q, tinta[i], h * k / T));
+        ctx.globalCompositeOperation = 'lighter'; alb(ctx, 1 / T); ctx.beginPath(); curba(ctx, jos); curba(ctx, sus.reverse(), false, true); ctx.closePath(); ctx.fill();
+      }
+      ctx.globalCompositeOperation = 'source-over';
+      if (s.jos > 0) dara(ctx, p(f, o.subGene).slice(0, 5).map((q, i) => lerp(q, f[o.jos[i]], 0.55)), latimeFata(f) * 0.013, s.jos / 100 * 0.8);
     }
   },
   pliu(ctx, f, s) {
     const w = latimeFata(f), h = 0.55 + 0.45 * s.inaltime / 100;
     for (const o of OCHI) {
       const jos = p(f, o.sus), l = p(f, o.pliu).map((q, i) => lerp(jos[i], q, h * 0.85));
-      dara(ctx, l.slice(0, 6), w * 0.02, 0.75);
-      dara(ctx, [lerp(f[o.ext], f[o.pliu[0]], 0.35), l[0], l[1]], w * 0.032, 0.9);
+      dara(ctx, l.slice(0, 5), w * 0.017, 0.5);
+      dara(ctx, [lerp(f[o.ext], f[o.pliu[0]], 0.35), l[0], l[1]], w * 0.03, 0.7);
     }
   },
   tus(ctx, f, s) {
-    const w = latimeFata(f), gros = w * (0.004 + 0.02 * s.grosime / 100);
+    const w = latimeFata(f), gros = w * (0.003 + 0.022 * s.grosime / 100);
     for (const o of OCHI) {
       const linie = pleoapaSus(f, o), centru = lerp(f[o.ext], f[o.int], 0.5);
       const N = 24, jos = [], sus = [];
@@ -156,12 +162,12 @@ export const DESEN = {
         const t = i / N, q = peLinie(linie, t), q2 = peLinie(linie, Math.min(1, t + 0.02)), q1 = peLinie(linie, Math.max(0, t - 0.02));
         let nrm = norm({ x: -(q2.y - q1.y), y: q2.x - q1.x });
         if (nrm.x * (q.x - centru.x) + nrm.y * (q.y - centru.y) < 0) nrm = { x: -nrm.x, y: -nrm.y };
-        const g = gros * (0.25 + 0.75 * Math.pow(1 - t, 0.8));
+        const g = gros * (0.1 + 0.9 * Math.pow(1 - t, 1.1));
         jos.push(q); sus.push({ x: q.x + nrm.x * g, y: q.y + nrm.y * g });
       }
       alb(ctx); ctx.lineJoin = 'round';
       ctx.beginPath(); curba(ctx, jos); curba(ctx, sus.slice().reverse(), false, true); ctx.closePath(); ctx.fill();
-      ctx.lineWidth = Math.max(0.8, w * 0.0025); ctx.stroke();
+      
       if (s.coada > 0) {
         const afara = norm({ x: f[o.ext].x - f[o.int].x, y: f[o.ext].y - f[o.int].y });
         const spr = norm({ x: f[o.coada].x - f[o.ext].x, y: f[o.coada].y - f[o.ext].y });
@@ -173,46 +179,59 @@ export const DESEN = {
         ctx.quadraticCurveTo(sus[0].x + d.x * L * 0.2, sus[0].y + d.y * L * 0.2, start.x, start.y);
         ctx.lineTo(jos[3].x, jos[3].y); ctx.closePath(); ctx.fill();
       }
-      if (s.jos > 0) dara(ctx, pleoapaJos(f, o).slice(0, 7), w * (0.003 + 0.004 * s.grosime / 100), s.jos / 100);
+      if (s.jos > 0) { const l = pleoapaJos(f, o); for (let i = 0; i < 5; i++) dara(ctx, l.slice(i, i + 3), w * (0.003 + 0.003 * s.grosime / 100), s.jos / 100 * (0.85 - i * 0.16)); }
     }
   },
   gene(ctx, f, s) {
-    const w = latimeFata(f), n = Math.round(16 + 34 * s.desime / 100), L = w * (0.018 + 0.05 * s.lungime / 100);
-    for (const o of OCHI) {
+    const w = latimeFata(f), n = Math.round(22 + 46 * s.desime / 100), L = w * (0.012 + 0.042 * s.lungime / 100);
+    OCHI.forEach((o, io) => {
       const afara = norm({ x: f[o.ext].x - f[o.int].x, y: f[o.ext].y - f[o.int].y });
       let sus = { x: afara.y, y: -afara.x };
       const spre = { x: f[o.pliu[3]].x - f[o.sus[3]].x, y: f[o.pliu[3]].y - f[o.sus[3]].y };
       if (sus.x * spre.x + sus.y * spre.y < 0) sus = { x: -sus.x, y: -sus.y };
-      const sir = (linie, semn, lung, nr, t0, t1) => {
+      // fire inegale, care se adună câte două-trei la vârf, mai lungi spre colțul exterior
+      const sir = (linie, semn, lung, nr, t0, t1, sam, tarie) => {
         for (let i = 0; i < nr; i++) {
-          const k = i / (nr - 1), t = t0 + (t1 - t0) * k, q = peLinie(linie, t);
-          const ev = 0.95 - 1.35 * t, joc = Math.sin(i * 12.9898) * 0.5;             // evantai spre exterior
-          const d = norm({ x: sus.x * semn + afara.x * (ev + joc * 0.12), y: sus.y * semn + afara.y * (ev + joc * 0.12) });
-          const l = lung * (0.55 + 0.5 * Math.sin(Math.PI * Math.min(1, (1 - t) * 0.95 + 0.12))) * (1 + joc * 0.18);
-          const v = { x: q.x + d.x * l, y: q.y + d.y * l };
-          const c = { x: q.x + d.x * l * 0.55 + afara.x * l * 0.16, y: q.y + d.y * l * 0.45 + afara.y * l * 0.16 };
-          const g = Math.max(0.45, w * 0.0021), px = -d.y * g, py = d.x * g;
-          ctx.beginPath(); ctx.moveTo(q.x + px, q.y + py); ctx.quadraticCurveTo(c.x + px * 0.6, c.y + py * 0.6, v.x, v.y);
-          ctx.quadraticCurveTo(c.x - px * 0.6, c.y - py * 0.6, q.x - px, q.y - py); ctx.closePath(); ctx.fill();
+          const z = (k) => zar(sam + i * 7 + k), t = t0 + (t1 - t0) * Math.min(1, Math.max(0, (i + (z(1) - 0.5) * 1.3) / (nr - 1)));
+          const g = Math.floor(i / 2.6), tg = t0 + (t1 - t0) * (g * 2.6 + 1.1 + zar(sam + g) * 0.6) / (nr - 1);
+          const q = peLinie(linie, t), qg = peLinie(linie, Math.min(t1, tg)), ev = 1.0 - 1.45 * t + (z(2) - 0.5) * 0.22;
+          const d = norm({ x: sus.x * semn + afara.x * ev, y: sus.y * semn + afara.y * ev });
+          const l = lung * (0.42 + 0.62 * Math.sin(Math.PI * Math.min(1, (1 - t) * 0.82 + 0.16))) * (0.62 + 0.5 * z(3));
+          const v = { x: q.x + d.x * l + (qg.x - q.x) * 0.55, y: q.y + d.y * l + (qg.y - q.y) * 0.55 };
+          const c = { x: q.x + sus.x * semn * l * 0.28 + afara.x * ev * l * 0.62, y: q.y + sus.y * semn * l * 0.28 + afara.y * ev * l * 0.62 };
+          const gr = w * (0.0017 + 0.0012 * z(4)), px = -d.y * gr, py = d.x * gr;
+          alb(ctx, tarie * (0.6 + 0.4 * z(5)));
+          ctx.beginPath(); ctx.moveTo(q.x + px, q.y + py); ctx.quadraticCurveTo(c.x + px * 0.7, c.y + py * 0.7, v.x, v.y);
+          ctx.quadraticCurveTo(c.x - px * 0.7, c.y - py * 0.7, q.x - px, q.y - py); ctx.closePath(); ctx.fill();
         }
       };
-      alb(ctx); sir(pleoapaSus(f, o), 1, L, n, 0.0, 0.86);
-      if (s.jos > 0) { alb(ctx, s.jos / 100 * 0.85); sir(pleoapaJos(f, o), -1, L * 0.45, Math.round(n * 0.7), 0.04, 0.8); }
-    }
+      sir(pleoapaSus(f, o), 1, L, n, 0.0, 0.84, io * 991, 1);
+      // umbra de la rădăcina genelor
+      const r = pleoapaSus(f, o); for (let i = 0; i < 6; i++) dara(ctx, r.slice(i, i + 3), w * 0.0035, (0.5 - i * 0.06) * (0.4 + 0.6 * s.desime / 100));
+      if (s.jos > 0) sir(pleoapaJos(f, o), -1, L * 0.4, Math.round(n * 0.6), 0.03, 0.72, io * 991 + 5000, s.jos / 100 * 0.7);
+    });
   },
   sprancene(ctx, f, s) {
-    const g = s.plinatate / 100;
-    for (const o of OCHI) {
-      const a = p(f, o.sprSus), b = p(f, o.sprJos);
-      const mij = a.map((q, i) => lerp(q, b[i], 0.5)), k = [0.45, 0.75, 0.85, 0.9, 0.8].map((v) => v * (0.6 + 0.5 * g));
-      alb(ctx); ctx.beginPath(); curba(ctx, a.map((q, i) => lerp(mij[i], q, k[i]))); curba(ctx, b.map((q, i) => lerp(mij[i], q, k[i])).reverse(), false, true); ctx.closePath(); ctx.fill();
-    }
+    const g = s.plinatate / 100, w = latimeFata(f);
+    OCHI.forEach((o, io) => {
+      const a = p(f, o.sprSus), b = p(f, o.sprJos), k = [0.45, 0.72, 0.82, 0.86, 0.72].map((v) => v * (0.62 + 0.45 * g));
+      const mij = a.map((q, i) => lerp(q, b[i], 0.5)), A = a.map((q, i) => lerp(mij[i], q, k[i])), B = b.map((q, i) => lerp(mij[i], q, k[i]));
+      // pudră slabă, apoi fire în direcția naturală; capătul dinspre nas rămâne aerisit
+      for (let i = 0; i < 4; i++) { alb(ctx, [0.5, 0.5, 0.42, 0.22][i] * (0.5 + 0.6 * g)); ctx.beginPath(); ctx.moveTo(A[i].x, A[i].y); ctx.lineTo(A[i + 1].x, A[i + 1].y); ctx.lineTo(B[i + 1].x, B[i + 1].y); ctx.lineTo(B[i].x, B[i].y); ctx.closePath(); ctx.fill(); }
+      const N = Math.round(70 + 90 * g); ctx.lineCap = 'round';
+      for (let i = 0; i < N; i++) {
+        const z = (q) => zar(io * 777 + i * 5 + q), t = z(1), u = z(2), q = lerp(peLinie(B, t), peLinie(A, t), u), q2 = lerp(peLinie(B, Math.max(0, t - 0.12)), peLinie(A, Math.max(0, t - 0.12)), u);
+        const d = norm({ x: q2.x - q.x, y: q2.y - q.y }), up = norm({ x: a[2].x - b[2].x, y: a[2].y - b[2].y }), rid = 0.25 + 0.95 * Math.max(0, t - 0.45), l = w * (0.02 + 0.014 * z(3));
+        const v = { x: q.x + (d.x + up.x * rid * (1.1 - u)) * l, y: q.y + (d.y + up.y * rid * (1.1 - u)) * l };
+        alb(ctx, 0.35 + 0.45 * z(4) * (t > 0.85 ? 0.6 : 1)); ctx.lineWidth = w * (0.0016 + 0.0012 * z(5)); ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.quadraticCurveTo((q.x + v.x) / 2 + up.x * l * 0.08, (q.y + v.y) / 2 + up.y * l * 0.08, v.x, v.y); ctx.stroke();
+      }
+    });
   },
   buze(ctx, f) {
     alb(ctx); ctx.beginPath(); curba(ctx, p(f, BUZE_EXT), true); curba(ctx, p(f, BUZE_INT), true); ctx.fill('evenodd');
   },
   creion(ctx, f) {
-    alb(ctx); ctx.lineWidth = latimeFata(f) * 0.012; ctx.lineJoin = 'round';
+    alb(ctx); ctx.lineWidth = latimeFata(f) * 0.02; ctx.lineJoin = 'round';
     ctx.beginPath(); curba(ctx, p(f, BUZE_EXT), true); ctx.stroke();
   },
   luciu(ctx, f) {

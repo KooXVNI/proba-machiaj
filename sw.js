@@ -1,5 +1,5 @@
 // Aplicația merge și fără internet după prima deschidere.
-const VERSIUNE = 'v2', GREU = 'greu-1', APP = 'app-' + VERSIUNE;
+const VERSIUNE = 'v3', GREU = 'greu-1', APP = 'app-' + VERSIUNE;
 const FISIERE = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/motor.js', 'js/masti.js', 'js/unelte.js', 'js/detectare.js', 'js/par.js', 'js/camera.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
   'fonts/hanken-grotesk-latin-wght-normal.woff2', 'fonts/hanken-grotesk-latin-ext-wght-normal.woff2'];
 const MODELE = ['face_mesh/face_mesh.js', 'face_mesh/face_mesh.binarypb', 'face_mesh/face_mesh_solution_packed_assets.data', 'face_mesh/face_mesh_solution_packed_assets_loader.js', 'face_mesh/face_mesh_solution_simd_wasm_bin.js', 'face_mesh/face_mesh_solution_simd_wasm_bin.wasm',
@@ -16,6 +16,6 @@ self.addEventListener('fetch', (e) => {
   e.respondWith((async () => {
     const greu = u.pathname.includes('/vendor/'), c = await caches.open(greu ? GREU : APP), are = await c.match(e.request, { ignoreSearch: true });
     if (greu && are) return are;
-    try { const r = await fetch(e.request); if (r.status === 200) c.put(e.request, r.clone()); return r; } catch (x) { if (are) return are; throw x; }
+    try { const r = await fetch(greu ? e.request : new Request(u.href, { cache: 'no-cache' })); if (r.status === 200) c.put(u.pathname, r.clone()); return r; } catch (x) { if (are) return are; throw x; }
   })());
 });

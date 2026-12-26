@@ -1,6 +1,6 @@
 // Estimarea zonei de păr: pornește de la culoarea din jurul frunții și o deosebește
 // de piele, haine și fundal. E o estimare; utilizatorul o corectează cu pensula.
-import { OVAL } from './masti.js';
+import { OVAL } from './masti.js?v=3';
 
 const B = 16;
 const cheie = (d, i) => (d[i] * B >> 8) * B * B + (d[i + 1] * B >> 8) * B + (d[i + 2] * B >> 8);
@@ -60,13 +60,13 @@ export function estimeazaPar(sursa, W, H, pers, fete) {
     for (let i = 0; i < viz.length; i++) if (viz[i]) rez[i] = Math.max(rez[i], Math.min(1, (prob[i] - 0.3) * 2.2));
   }
   // închide golurile mici
-  const o = new Uint8Array(w * h); let suma = 0, n = 0;
+  const o = new Uint8Array(w * h); const suma = [0, 0, 0]; let n = 0;
   for (let y = 0; y < h; y++) for (let X = 0; X < w; X++) {
     let s = 0, m = 0; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const a = X + i, b = y + j; if (a < 0 || b < 0 || a >= w || b >= h) continue; s += rez[b * w + a]; m++; }
     const v = Math.min(1, s / m * 1.25); o[y * w + X] = v * 255;
-    if (v > 0.6) { const q = (y * w + X) * 4; suma += (d[q] * 0.299 + d[q + 1] * 0.587 + d[q + 2] * 0.114) / 255; n++; }
+    if (v > 0.6) { const q = (y * w + X) * 4; suma[0] += d[q]; suma[1] += d[q + 1]; suma[2] += d[q + 2]; n++; }
   }
-  return { data: o, width: w, height: h, lum: n ? suma / n : 0.3, gasit: n > w * h * 0.002 };
+  return { data: o, width: w, height: h, cul: n ? suma.map((v) => v / n / 255) : [0.3, 0.24, 0.2], gasit: n > w * h * 0.002 };
 }
 
 // Părul ține de persoană: completează decuparea acolo unde a rămas nesigură

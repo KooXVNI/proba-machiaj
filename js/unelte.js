@@ -11,7 +11,7 @@ export const UNELTE = [
     ctrl: [s('intens', 'Intensitate', 0, 'i'), s('pometi', 'Sub pomeți', 80, 'm'), s('maxilar', 'Maxilar', 60, 'm'), s('nas', 'Nas', 40, 'm'), s('frunte', 'Frunte', 40, 'm'), s('fin', 'Margini difuze', 50, 'm')] },
   { id: 'iluminator', nume: 'Iluminator', titluCul: 'Tonul luminii', pensula: 'iluminator',
     culori: ['#fff4e4', '#ffe6c4', '#ffd9b8', '#ffd3cf', '#f3e4ff', '#e9c08a'],
-    ctrl: [s('intens', 'Intensitate', 0, 'i'), s('sclipici', 'Sclipire', 15), s('pometi', 'Pomeți', 85, 'm'), s('nas', 'Nas', 55, 'm'), s('sprancene', 'Ochi și arcadă', 50, 'm'), s('buze', 'Deasupra buzei', 50, 'm'), s('fin', 'Margini difuze', 45, 'm')] },
+    ctrl: [s('intens', 'Intensitate', 0, 'i'), s('sclipici', 'Sclipire', 0), s('pometi', 'Pomeți', 85, 'm'), s('nas', 'Nas', 55, 'm'), s('sprancene', 'Ochi și arcadă', 50, 'm'), s('buze', 'Deasupra buzei', 50, 'm'), s('fin', 'Margini difuze', 45, 'm')] },
   { id: 'blush', nume: 'Blush', titluCul: 'Culoare', pensula: 'blush',
     culori: ['#e98f8c', '#e57a85', '#d95d72', '#f0987a', '#d9785a', '#b85a63', '#c06a8f', '#9c4350'],
     ctrl: [s('intens', 'Intensitate', 0, 'i'), s('pozitie', 'Înălțime pe obraz', 45, 'm'), s('marime', 'Întindere', 50, 'm'), s('fin', 'Margini difuze', 50, 'm')] },
@@ -21,10 +21,10 @@ export const UNELTE = [
     ctrl: [s('intens', 'Intensitate', 0, 'i'), s('pliu', 'Intensitate pliu', 0), s('sclipici', 'Sclipici', 0), s('inaltime', 'Cât urcă fardul', 45, 'm'), s('jos', 'Sub ochi', 0, 'm'), s('fin', 'Margini difuze', 40, 'm')] },
   { id: 'tus', nume: 'Tuș', titluCul: 'Culoare', pensula: 'tus',
     culori: ['#0e0c0d', '#33211b', '#55382b', '#3b3f45', '#1f2f55', '#1f4a42', '#5a2447', '#f1ede6'],
-    ctrl: [s('intens', 'Intensitate', 0, 'i'), s('grosime', 'Grosime', 35, 'm'), s('coada', 'Codiță', 35, 'm'), s('jos', 'Pleoapa de jos', 0, 'm'), s('fin', 'Margini difuze', 12, 'm')] },
+    ctrl: [s('intens', 'Intensitate', 0, 'i'), s('grosime', 'Grosime', 25, 'm'), s('coada', 'Codiță', 20, 'm'), s('jos', 'Pleoapa de jos', 0, 'm'), s('fin', 'Margini difuze', 22, 'm')] },
   { id: 'gene', nume: 'Gene', titluCul: 'Culoare', pensula: 'gene',
     culori: ['#0b0a0a', '#2a1a15', '#1b2645', '#43264a'],
-    ctrl: [s('intens', 'Intensitate', 0, 'i'), s('lungime', 'Lungime', 45, 'm'), s('desime', 'Desime', 55, 'm'), s('jos', 'Genele de jos', 30, 'm')] },
+    ctrl: [s('intens', 'Intensitate', 0, 'i'), s('lungime', 'Lungime', 35, 'm'), s('desime', 'Desime', 50, 'm'), s('jos', 'Genele de jos', 30, 'm')] },
   { id: 'sprancene', nume: 'Sprâncene', titluCul: 'Culoare', pensula: 'sprancene',
     culori: ['#2a2020', '#3d2b22', '#5a4030', '#7a5a41', '#9a7a58', '#8a4e32', '#6d6660'],
     ctrl: [s('intens', 'Intensitate', 0, 'i'), s('plinatate', 'Cât acoperă', 55, 'm'), s('fin', 'Margini difuze', 35, 'm')] },
@@ -49,7 +49,7 @@ export const UNELTE = [
 export const UNEALTA = Object.fromEntries(UNELTE.map((u) => [u.id, u]));
 
 export function valoriPornire() {
-  const v = {};
+  const v = { general: { tot: 100 } };
   for (const u of UNELTE) {
     v[u.id] = {}; for (const c of u.ctrl) v[u.id][c.cheie] = c.val;
     if (u.culori) v[u.id].cul = u.culori[u.id === 'buze' ? 2 : u.id === 'ten' ? 2 : u.id === 'par' ? 3 : 0];
@@ -61,9 +61,9 @@ export function valoriPornire() {
 
 // Puncte de pornire. Fiecare doar mută sliderele; apoi se reglează manual.
 export const LOOKURI = [
-  { nume: 'Natural', cul: '#c98476', v: { ten: { intens: 35, cearcan: 25 }, blush: { intens: 28, cul: '#e98f8c' }, sprancene: { intens: 22, cul: '#5a4030' }, gene: { intens: 60, lungime: 30, desime: 45, jos: 0 }, buze: { intens: 45, cul: '#c98476', luciu: 25, mat: 0 } } },
-  { nume: 'Mireasă', cul: '#e3c1a5', v: { ten: { intens: 50, cearcan: 40 }, contur: { intens: 28 }, iluminator: { intens: 45, cul: '#ffe6c4', sclipici: 10 }, blush: { intens: 38, cul: '#e57a85' }, fard: { intens: 45, cul: '#e3c1a5', pliu: 40, cul2: '#9c7159', sclipici: 25 }, tus: { intens: 75, cul: '#33211b', grosime: 22, coada: 25 }, gene: { intens: 85, lungime: 50, desime: 65, jos: 25 }, sprancene: { intens: 35, cul: '#5a4030' }, buze: { intens: 60, cul: '#b5655c', creion: 35, cul2: '#a5655a', luciu: 25, mat: 10 } } },
-  { nume: 'Buze roșii', cul: '#c2182f', v: { ten: { intens: 45, cearcan: 35 }, contur: { intens: 25 }, blush: { intens: 20, cul: '#d95d72' }, tus: { intens: 90, cul: '#0e0c0d', grosime: 35, coada: 50 }, gene: { intens: 85, lungime: 45, desime: 60, jos: 10 }, sprancene: { intens: 38, cul: '#3d2b22' }, buze: { intens: 85, cul: '#c2182f', creion: 55, cul2: '#8f1024', mat: 55, luciu: 0 } } },
-  { nume: 'Smokey', cul: '#4a4348', v: { ten: { intens: 45, cearcan: 35 }, contur: { intens: 38 }, iluminator: { intens: 28, cul: '#ffe6c4' }, fard: { intens: 70, cul: '#4a4348', pliu: 65, cul2: '#2c2729', jos: 65, inaltime: 55, sclipici: 12 }, tus: { intens: 90, cul: '#0e0c0d', grosime: 45, coada: 20, jos: 55, fin: 35 }, gene: { intens: 95, lungime: 55, desime: 70, jos: 50 }, sprancene: { intens: 40, cul: '#3d2b22' }, buze: { intens: 50, cul: '#c98476', mat: 40 } } },
-  { nume: 'Cald, de seară', cul: '#c79a4b', v: { ten: { intens: 45, cearcan: 35 }, contur: { intens: 40 }, iluminator: { intens: 50, cul: '#e9c08a', sclipici: 25 }, blush: { intens: 32, cul: '#d9785a' }, fard: { intens: 65, cul: '#c79a4b', pliu: 60, cul2: '#7a4f3d', sclipici: 55 }, tus: { intens: 85, cul: '#33211b', grosime: 30, coada: 40 }, gene: { intens: 90, lungime: 50, desime: 65, jos: 30 }, sprancene: { intens: 35, cul: '#5a4030' }, buze: { intens: 70, cul: '#8d4a3c', creion: 45, cul2: '#6b352b', luciu: 30, mat: 0 } } },
+  { nume: 'Natural', cul: '#c98476', v: { ten: { intens: 35, cearcan: 35 }, blush: { intens: 32, cul: '#e98f8c' }, sprancene: { intens: 35, cul: '#5a4030' }, gene: { intens: 60, lungime: 22, desime: 40, jos: 0 }, buze: { intens: 48, cul: '#c4576a', luciu: 20, mat: 0 } } },
+  { nume: 'Mireasă', cul: '#e3c1a5', v: { ten: { intens: 45, cearcan: 45 }, contur: { intens: 32 }, iluminator: { intens: 42, cul: '#ffe6c4' }, blush: { intens: 42, cul: '#e57a85' }, fard: { intens: 50, cul: '#c89a7b', pliu: 38, cul2: '#9c7159', sclipici: 12 }, tus: { intens: 70, cul: '#33211b', grosime: 16, coada: 12 }, gene: { intens: 78, lungime: 36, desime: 55, jos: 15 }, sprancene: { intens: 42, cul: '#5a4030' }, buze: { intens: 62, cul: '#b5655c', creion: 28, cul2: '#a5655a', luciu: 22, mat: 5 } } },
+  { nume: 'Buze roșii', cul: '#c2182f', v: { ten: { intens: 42, cearcan: 42 }, contur: { intens: 28 }, blush: { intens: 24, cul: '#d95d72' }, tus: { intens: 82, cul: '#0e0c0d', grosime: 22, coada: 32 }, gene: { intens: 78, lungime: 34, desime: 52, jos: 5 }, sprancene: { intens: 42, cul: '#3d2b22' }, buze: { intens: 76, cul: '#b3182c', creion: 30, cul2: '#8f1024', mat: 25, luciu: 0 } } },
+  { nume: 'Smokey', cul: '#4a4348', v: { ten: { intens: 42, cearcan: 42 }, contur: { intens: 36 }, iluminator: { intens: 28, cul: '#ffe6c4' }, fard: { intens: 80, cul: '#6b5750', pliu: 66, cul2: '#5b3a30', jos: 50, inaltime: 55 }, tus: { intens: 78, cul: '#0e0c0d', grosime: 28, coada: 10, jos: 45, fin: 55 }, gene: { intens: 85, lungime: 40, desime: 60, jos: 35 }, sprancene: { intens: 45, cul: '#3d2b22' }, buze: { intens: 48, cul: '#c98476', mat: 25 } } },
+  { nume: 'Cald, de seară', cul: '#c79a4b', v: { ten: { intens: 42, cearcan: 42 }, contur: { intens: 38 }, iluminator: { intens: 46, cul: '#e9c08a', sclipici: 10 }, blush: { intens: 36, cul: '#d9785a' }, fard: { intens: 62, cul: '#a86f55', pliu: 52, cul2: '#7a4f3d', sclipici: 28 }, tus: { intens: 76, cul: '#33211b', grosime: 20, coada: 22 }, gene: { intens: 82, lungime: 38, desime: 58, jos: 20 }, sprancene: { intens: 42, cul: '#5a4030' }, buze: { intens: 72, cul: '#8d4a3c', creion: 35, cul2: '#6b352b', luciu: 22, mat: 0 } } },
 ];

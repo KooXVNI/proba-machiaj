@@ -1,9 +1,9 @@
-import { Motor, hexRgb } from './motor.js';
-import { DESEN, piele, faraOchi, latimeFata } from './masti.js';
-import { UNELTE, UNEALTA, LOOKURI, valoriPornire } from './unelte.js';
-import { pregatesteFata, gasesteFete, decupeaza } from './detectare.js';
-import { estimeazaPar, unesteParul } from './par.js';
-import { deschideCamera } from './camera.js';
+import { Motor, hexRgb } from './motor.js?v=3';
+import { DESEN, piele, faraOchi, latimeFata } from './masti.js?v=3';
+import { UNELTE, UNEALTA, LOOKURI, valoriPornire } from './unelte.js?v=3';
+import { pregatesteFata, gasesteFete, decupeaza } from './detectare.js?v=3';
+import { estimeazaPar, unesteParul } from './par.js?v=3';
+import { deschideCamera } from './camera.js?v=3';
 
 const $ = (i) => document.getElementById(i);
 const el = (tag, atr = {}, ...copii) => { const e = document.createElement(tag); for (const k in atr) { if (k === 'cls') e.className = atr[k]; else if (k.startsWith('on')) e[k] = atr[k]; else if (k === 'c') e.style.setProperty('--c', atr[k]); else if (atr[k] !== undefined) e.setAttribute(k, atr[k]); } e.append(...copii); return e; };
@@ -46,14 +46,14 @@ async function deschide(sursa, pastreaza = false) {
 }
 
 /* ---------- măști ---------- */
-const MOALE = { ten: 0.09, contur: 0.075, iluminator: 0.055, blush: 0.06, fard: 0.045, tus: 0.007, sprancene: 0.02, buze: 0.012, lentile: 0.01 };
+const MOALE = { ten: 0.09, contur: 0.1, iluminator: 0.065, blush: 0.07, fard: 0.05, tus: 0.009, sprancene: 0.008, buze: 0.014, lentile: 0.01 };
 const panzePensula = new Map();   // corecturile făcute cu pensula, pe unealtă
 
 const feteActive = () => P.fete.filter((_, i) => P.activ[i]);
 function culoareMedie(puncte) {
   let r = 0, g = 0, b = 0, n = 0; const R = Math.max(1, P.w / 400 | 0);
   for (const f of feteActive()) for (const i of puncte) {
-    const x = Math.round(f[i].x * P.w) - R, y = Math.round(f[i].y * P.h) - R; if (x < 0 || y < 0 || x + 2 * R >= P.w || y + 2 * R >= P.h) continue;
+    const p1 = f[i[0] ?? i], p2 = f[i[1] ?? i], x = Math.round((p1.x + p2.x) / 2 * P.w) - R, y = Math.round((p1.y + p2.y) / 2 * P.h) - R; if (x < 0 || y < 0 || x + 2 * R >= P.w || y + 2 * R >= P.h) continue;
     const d = P.date.getImageData(x, y, 2 * R + 1, 2 * R + 1).data; for (let j = 0; j < d.length; j += 4) { r += d[j]; g += d[j + 1]; b += d[j + 2]; n++; }
   }
   return n ? [r / n / 255, g / n / 255, b / n / 255] : [0.8, 0.62, 0.52];
@@ -80,6 +80,7 @@ function pensulaT(m, id, w, h, cache) {
 
 function faMasti(m, ids, cache) {
   const f = feteActive(), kS = m.W;
+  m.negru = P.negru;
   const lat = f.length ? f.reduce((s, q) => s + Math.hypot((q[454].x - q[234].x) * m.W, (q[454].y - q[234].y) * m.H), 0) / f.length : 0;
   const cu = (fn, val) => (c, w, h) => { for (const q of f) fn(c, q.map((t) => ({ x: t.x * w, y: t.y * h })), val); };
   const P_ = (id) => pensulaT(m, id, m.mW, m.mH, cache);
@@ -90,14 +91,15 @@ function faMasti(m, ids, cache) {
   }
   for (const id of ['ten', 'contur', 'iluminator', 'blush', 'fard', 'tus', 'gene', 'sprancene', 'buze', 'lentile']) {
     if (!ids.has(id)) continue;
-    const v = V[id], pn = P_(id), moale = id === 'gene' ? lat * 0.0016 : lat * MOALE[id] * (0.08 + 0.92 * v.fin / 100);
+    const v = V[id], pn = P_(id), moale = id === 'gene' ? Math.max(0.6 * m.W / P.w, lat * 0.0013) : lat * MOALE[id] * (0.08 + 0.92 * v.fin / 100);
     if (!f.length && !pn) { if (m.tex['m_' + id]) m.masca(id, () => {}, 0); continue; }
     const clip = f.length ? ({ ten: m.piele, contur: m.piele, iluminator: m.piele, blush: m.piele, fard: m.tex.m_faraOchi }[id] || null) : null;
-    m.masca(id, cu(DESEN[id], v), moale, { clip, pensula: pn });
+    m.masca(id, cu(DESEN[id], v), moale, { clip, pensula: pn, tarie: { tus: 1.45, gene: 1.7 }[id] || 1 });
     if (id === 'ten') m.masca('cearcan', cu(DESEN.cearcan), lat * 0.022, { clip: m.tex.m_faraOchi, pensula: pn, adauga: 0 });
     if (id === 'fard') m.masca('pliu', cu(DESEN.pliu, v), lat * MOALE.fard * (0.15 + 0.6 * v.fin / 100), { clip: m.tex.m_faraOchi, pensula: pn, adauga: 0 });
     if (id === 'buze') {
-      m.masca('creion', cu(DESEN.creion), lat * (0.0015 + 0.005 * v.fin / 100), { pensula: pn, adauga: 0 });
+      if (f.length) m.prindeBuze('buze', lum(P.ref.buze), lat * 0.004);
+      m.masca('creion', cu(DESEN.creion), lat * (0.0015 + 0.005 * v.fin / 100), { clip: m.tex.m_buze, pensula: pn, adauga: 0 });
       m.masca('luciu', cu(DESEN.luciu), lat * 0.007, { pensula: pn, adauga: 0 });
     }
   }
@@ -105,11 +107,29 @@ function faMasti(m, ids, cache) {
   if (ids.has('raza') && P.pers && V.fundal.mod === 'estompat') m.fundalDifuz(kS * (0.002 + 0.028 * V.fundal.raza / 100));
   if (ids.has('par') && P.par) m.mascaDate('par', P.par, { pensula: P_('par') });
 }
+// Lumina din poză, citită din albul ochilor: un ruj în lumină slabă și caldă trebuie
+// să fie și el mai închis și mai cald. Tot aici: cel mai închis ton din zona ochilor.
+function masoaraLumina() {
+  const alb = [], tot = [];
+  for (const f of feteActive()) for (const [a, b, j, s] of [[33, 133, 145, 159], [263, 362, 374, 386]]) {
+    const x0 = Math.min(f[a].x, f[b].x) * P.w | 0, x1 = Math.max(f[a].x, f[b].x) * P.w | 0, y0 = f[s].y * P.h | 0, y1 = f[j].y * P.h | 0; if (x1 - x0 < 4 || y1 - y0 < 2 || x0 < 0 || y0 < 0 || x1 >= P.w || y1 >= P.h) continue;
+    const d = P.date.getImageData(x0, y0, x1 - x0, y1 - y0).data;
+    for (let i = 0; i < d.length; i += 4) { const c = [d[i] / 255, d[i + 1] / 255, d[i + 2] / 255], l = lum(c), sat = (Math.max(...c) - Math.min(...c)) / Math.max(0.05, ...c); tot.push(l); if (sat < 0.35) alb.push([l, c]); }
+  }
+  tot.sort((a, b) => a - b); P.negru = tot.length ? Math.min(0.05, linie(tot[tot.length * 0.03 | 0])) : 0.004;
+  alb.sort((a, b) => b[0] - a[0]); const q = alb.slice(alb.length * 0.05 | 0, alb.length * 0.3 | 0);
+  if (q.length < 12) { P.lumina = [1, 1, 1]; return; }
+  const m = [0, 1, 2].map((i) => q.reduce((s, x) => s + x[1][i], 0) / q.length), l = lum(m);
+  const tarie = Math.min(1.1, Math.max(0.62, l / 0.74)), blind = 0.6;                 // corecție parțială, ca să nu exagereze
+  P.lumina = m.map((x) => linie(tarie) ** 0.8 * Math.min(1.25, Math.max(0.75, linie(x / l))) ** blind);
+}
+const linie = (x) => Math.max(0, x) ** 2.2;
 const TOATE = ['piele', 'ten', 'contur', 'iluminator', 'blush', 'fard', 'tus', 'gene', 'sprancene', 'buze', 'lentile', 'fundal', 'par'];
 let murdar = new Set();
 function toateMastile() {
   P.ten = culoareMedie([50, 280, 205, 425, 101, 330, 151, 9]);
-  P.ref = { ten: lum(P.ten), buze: lum(culoareMedie([84, 314, 17, 91, 321, 40, 270])), fard: lum(culoareMedie([223, 443, 222, 442, 224, 444])), blush: lum(culoareMedie([205, 425, 50, 280])), spr: lum(culoareMedie([105, 334, 52, 282, 66, 296])) };
+  P.ref = { ten: P.ten, buze: culoareMedie([[181, 178], [84, 87], [17, 14], [314, 317], [405, 402], [39, 81], [37, 82], [267, 312], [269, 311]]), fard: culoareMedie([[223, 159], [443, 386], [222, 158], [442, 385], [224, 160], [444, 387]]), blush: culoareMedie([205, 425, 50, 280]), iris: culoareMedie([469, 470, 471, 474, 475, 476]) };
+  masoaraLumina();
   TOATE.forEach((t) => murdar.add(t));
 }
 
@@ -118,24 +138,27 @@ let cerut = 0;
 function arata() { if (!cerut) cerut = requestAnimationFrame(() => { cerut = 0; if (!P || !motor) return; try { if (murdar.size) { const m = murdar; murdar = new Set(); if (P.ref) faMasti(motor, m, panzePensula); } motor.deseneaza(straturi(), finale(), compara ? taie : -1); } catch (e) { console.error(e); anunta('Telefonul nu are destulă memorie pentru poza asta. Încearcă una mai mică.', 8000); } }); }
 
 function straturi() {
-  const v = V, r = P.ref || {}, c = hexRgb, q = (x) => x / 100;
-  const umbra = (h) => c(h);
+  const v = V, r = P.ref || {}, L = P.lumina || [1, 1, 1], tot = v.general.tot / 100;
+  const brut = (h) => hexRgb(h).map(linie), c = (h) => brut(h).map((x, i) => x * L[i]), ref = (x) => (x || [0.6, 0.5, 0.45]).map(linie);
+  // un pigment transparent nu poate lumina mult pielea; altfel arată ca o pată de vopsea
+  const sub = (h, x, lim) => { const k = c(h), a = lum(k), b = lum(ref(x)) * lim; return a > b ? k.map((t) => t * b / a) : k; };
+  const q = (x) => (x / 100) ** 1.3 * tot, e = (x) => x / 100;      // prima jumătate a sliderului e fină
   return [
-    { masca: 'ten', mod: 3, k: q(v.ten.intens), a: q(v.ten.nuanta), col: c(v.ten.cul), ref: r.ten },
-    { masca: 'cearcan', mod: 4, k: q(v.ten.cearcan), col: (P.ten || [1, 1, 1]).map((x) => Math.min(1, x * 1.06)), ref: r.ten },
-    { masca: 'contur', mod: 1, k: q(v.contur.intens) * 0.95, col: umbra(v.contur.cul) },
-    { masca: 'blush', mod: 0, k: q(v.blush.intens) * 0.72, a: 0.95, col: c(v.blush.cul), ref: r.blush },
-    { masca: 'iluminator', mod: 2, k: q(v.iluminator.intens), b: q(v.iluminator.sclipici), col: c(v.iluminator.cul), ref: r.ten },
-    { masca: 'sprancene', mod: 6, k: q(v.sprancene.intens) * 0.8, col: c(v.sprancene.cul), ref: r.spr },
-    { masca: 'fard', mod: 0, k: q(v.fard.intens) * 0.88, a: 0.85, b: q(v.fard.sclipici) * q(v.fard.intens), col: c(v.fard.cul), ref: r.fard },
-    { masca: 'pliu', mod: 0, k: q(v.fard.pliu) * 0.85, a: 0.85, col: c(v.fard.cul2), ref: r.fard },
-    { masca: 'tus', mod: 5, k: q(v.tus.intens), col: c(v.tus.cul) },
-    { masca: 'gene', mod: 5, k: q(v.gene.intens), col: c(v.gene.cul) },
-    { masca: 'buze', mod: 0, k: q(v.buze.intens) * 0.95, a: 1 - 0.55 * q(v.buze.mat), col: c(v.buze.cul), ref: r.buze },
-    { masca: 'creion', mod: 0, k: q(v.buze.creion) * 0.9, a: 0.6, col: c(v.buze.cul2), ref: r.buze },
-    { masca: 'luciu', mod: 9, k: q(v.buze.luciu), ref: (r.buze || 0.4) * 0.9 },
-    { masca: 'lentile', mod: 7, k: q(v.lentile.intens) * 0.9, col: c(v.lentile.cul) },
-    { masca: 'par', mod: 8, k: q(v.par.intens) * 0.92, a: q(v.par.deschide), b: q(v.par.luciu), col: c(v.par.cul), ref: P.par?.lum || 0.3 },
+    { masca: 'ten', mod: 3, k: q(v.ten.intens), a: q(v.ten.nuanta) * 0.8, col: c(v.ten.cul), ref: ref(r.ten) },
+    { masca: 'cearcan', mod: 4, k: q(v.ten.cearcan), ref: ref(r.ten) },
+    { masca: 'contur', mod: 1, k: q(v.contur.intens) * 0.5, col: brut(v.contur.cul) },
+    { masca: 'blush', mod: 0, k: q(v.blush.intens) * 0.85, a: 0.6, col: sub(v.blush.cul, r.blush, 0.96), ref: ref(r.blush) },
+    { masca: 'iluminator', mod: 2, k: q(v.iluminator.intens), b: e(v.iluminator.sclipici), col: c(v.iluminator.cul), ref: ref(r.ten) },
+    { masca: 'sprancene', mod: 6, k: q(v.sprancene.intens), col: c(v.sprancene.cul), ref: ref(r.ten) },
+    { masca: 'fard', mod: 0, k: q(v.fard.intens), a: 0.5, b: e(v.fard.sclipici) * q(v.fard.intens), c: 0.15, col: sub(v.fard.cul, r.fard, 1.35), ref: ref(r.fard) },
+    { masca: 'pliu', mod: 0, k: q(v.fard.pliu) * 0.9, a: 0.3, col: c(v.fard.cul2), ref: ref(r.fard) },
+    { masca: 'tus', mod: 5, k: q(v.tus.intens) * 0.94, col: c(v.tus.cul) },
+    { masca: 'gene', mod: 5, k: q(v.gene.intens) * 0.94, col: c(v.gene.cul) },
+    { masca: 'buze', mod: 0, k: q(v.buze.intens), a: 1 - 0.8 * e(v.buze.mat), c: 0.75 * e(v.buze.mat), col: sub(v.buze.cul, r.buze, 1.3), ref: ref(r.buze) },
+    { masca: 'creion', mod: 0, k: q(v.buze.creion) * 0.85, a: 0.4, col: c(v.buze.cul2), ref: ref(r.buze) },
+    { masca: 'luciu', mod: 9, k: q(v.buze.luciu), ref: ref(r.buze) },
+    { masca: 'lentile', mod: 7, k: q(v.lentile.intens), col: c(v.lentile.cul), ref: ref(r.iris) },
+    { masca: 'par', mod: 8, k: e(v.par.intens) * 0.95, a: e(v.par.deschide), b: e(v.par.luciu), col: brut(v.par.cul), ref: ref(P.par?.cul) },
   ];
 }
 function finale() {
@@ -214,7 +237,7 @@ function slider(u, c) {
 
 const aleMele = () => { try { return JSON.parse(localStorage.getItem('lookuri') || '[]'); } catch { return []; } };
 const pastreazaLook = (l) => { try { localStorage.setItem('lookuri', JSON.stringify(l)); return true; } catch { return false; } };
-function aplicaLook(v) { const b = valoriPornire(); for (const k in b) if (k !== 'poza' && k !== 'fundal') V[k] = { ...b[k], ...(v[k] || {}) }; TOATE.forEach((t) => t !== 'piele' && murdar.add(t)); memoreaza(); nevoie(); arata(); paleta(); panou(); }
+function aplicaLook(v) { const b = valoriPornire(); for (const k in b) if (k !== 'poza' && k !== 'fundal' && k !== 'general') V[k] = { ...b[k], ...(v[k] || {}) }; TOATE.forEach((t) => t !== 'piele' && murdar.add(t)); memoreaza(); nevoie(); arata(); paleta(); panou(); }
 
 function panou() {
   const n = $('panou'); if (!P) return;
@@ -224,7 +247,9 @@ function panou() {
     for (const l of LOOKURI) r.append(el('button', { cls: 'chip', onclick: () => aplicaLook(l.v) }, el('i', { c: l.cul }), l.nume));
     const mele = aleMele();
     n.append(el('div', { cls: 'cap' }, el('h2', {}, 'Look-uri'), el('button', { onclick: () => { urme = []; panzePensula.clear(); aplicaLook({}); } }, 'Scoate machiajul')), r,
-      el('p', { cls: 'nota' }, 'Un look pune sliderele într-o poziție de pornire. De acolo reglezi tu fiecare produs.'));
+      el('p', { cls: 'nota' }, 'Un look pune sliderele într-o poziție de pornire. De acolo reglezi tu fiecare produs.'),
+      slider({ id: 'general' }, { cheie: 'tot', nume: 'Tot machiajul', min: 0, max: 100, tip: '' }));
+    n.style.setProperty('--cul', '#e8e8e8');
     if (mele.length) {
       const m = el('div', { cls: 'chipuri' });
       mele.forEach((l, i) => m.append(el('button', { cls: 'chip', onclick: () => aplicaLook(l.v) }, el('i', { c: l.v.buze?.cul || '#888' }), l.nume), el('button', { cls: 'chip', 'aria-label': 'Șterge look-ul ' + l.nume, onclick: () => { const a = aleMele(); a.splice(i, 1); pastreazaLook(a); panou(); } }, '×')));
@@ -352,7 +377,7 @@ $('bSalveaza').onclick = async () => {
 };
 $('dInchide').onclick = () => $('dSalvare').close();
 $('dLook').addEventListener('close', () => {
-  if ($('dLook').returnValue !== 'da') return; const v = JSON.parse(JSON.stringify(V)); delete v.poza; delete v.fundal;
+  if ($('dLook').returnValue !== 'da') return; const v = JSON.parse(JSON.stringify(V)); delete v.poza; delete v.fundal; delete v.general;
   const ok = pastreazaLook([...aleMele(), { nume: $('lNume').value.trim() || 'Look', v }]); anunta(ok ? 'Look păstrat pe telefon' : 'Browserul nu permite păstrarea look-urilor'); panou();
 });
 
