@@ -11,10 +11,11 @@ Aplicație web în care încerci machiajul pe o poză. Totul se reglează din sl
 - **Culori:** lentile și vopsea de păr.
 - **Poză:** fundal estompat sau colorat, lumină, contrast, umbre, căldură, saturație, rotire.
 - **Corecturi manuale:** pensulă și radieră pentru fiecare produs, mărire cu două degete, anulare și refacere.
+- **Surprinde-mă:** alege un machiaj după culoarea ochilor, ten, păr și haine, diferit pentru fiecare persoană, cu slider de intensitate.
 - **Look-uri:** cinci puncte de pornire, plus look-urile tale, păstrate pe telefon.
 - **Înainte și după:** o linie pe care o tragi peste poză.
 - **Cameră cu ghid:** spune dacă ești prea aproape, dacă lumina vine dintr-o parte sau dacă telefonul e înclinat.
-- **Alegi fața:** în pozele cu mai mulți oameni, machiajul merge doar pe fețele atinse. O față nedetectată se adaugă de mână, cu câteva puncte.
+- **Alegi fața:** în pozele cu mai mulți oameni atingi pe cine machiezi, iar fiecare are machiajul ei. O față nedetectată se adaugă de mână, cu câteva puncte.
 
 Aplicația schimbă doar culoarea și lumina. Forma feței și a corpului rămâne cea din poză.
 

@@ -244,21 +244,21 @@ export class Motor {
 
   // reașază masca buzelor pe conturul din poză
   prindeBuze(nume, ref, pasPx) {
-    const m = this.tex['m_' + nume], c = this.t('copie_' + nume, m.w, m.h);
+    const m = this.tex['m_' + nume], c = this.t('copie_b', m.w, m.h);
     this.trece('copie', c, { uT: m }); this.trece('buze', m, { uT: c, uPoza: this.pozaT }, { uPas: [pasPx / this.W, pasPx / this.H], uRef: ref });
     const b = this.blur(m, 'buzeF', m.w, m.h, Math.max(0.5, pasPx * 0.45 * this.mW / this.W), 'r8'); this.trece('copie', m, { uT: b });
   }
 
-  pieleT(deseneaza, ten, sigmaPx) {
+  pieleT(deseneaza, ten, sigmaPx, suf = '') {
     this.masca('oval', deseneaza, sigmaPx);
     const x = this.t('piele0', this.mW, this.mH);
     this.trece('piele', x, { uT: this.tex.m_oval, uPoza: this.pozaT }, { uTen: ten });
-    this.piele = this.blur(x, 'piele', this.mW, this.mH, Math.max(1, sigmaPx * 0.35), 'r8');
+    return this.blur(x, 'piele' + suf, this.mW, this.mH, Math.max(1, sigmaPx * 0.35), 'r8');
   }
 
-  pozaDifuza(sigmaPx) {
+  pozaDifuza(sigmaPx, suf = '') {
     const q = Math.min(1, 4 / Math.max(1, sigmaPx));
-    this.difuzaT = this.blur(this.pozaT, 'pozaDif', this.W * q, this.H * q, sigmaPx * q, 'rgba');
+    return this.blur(this.pozaT, 'pozaDif' + suf, this.W * q, this.H * q, sigmaPx * q, 'rgba');
   }
 
   fundalDifuz(sigmaPx) {
@@ -274,7 +274,7 @@ export class Motor {
     for (const s of straturi) {
       const m = this.tex['m_' + s.masca]; if (!m || (s.k <= 0 && !(s.a > 0 && s.mod === 3))) continue;
       const d = pp[i]; i ^= 1;
-      this.trece('strat', d, { uSrc: src, uMask: m, uBlur: this.difuzaT }, { uMod: s.mod, uCol: s.col || [0, 0, 0], uK: s.k, uA: s.a || 0, uB: s.b || 0, uC: s.c || 0, uRef: s.ref || [0.2, 0.2, 0.2], uNegru: this.negru || 0, uDim: [this.W, this.H] });
+      this.trece('strat', d, { uSrc: src, uMask: m, uBlur: this.tex[s.dif] || this.pozaT }, { uMod: s.mod, uCol: s.col || [0, 0, 0], uK: s.k, uA: s.a || 0, uB: s.b || 0, uC: s.c || 0, uRef: s.ref || [0.2, 0.2, 0.2], uNegru: s.negru || 0, uDim: [this.W, this.H] });
       src = d;
     }
     const d = pp[i];
@@ -283,6 +283,8 @@ export class Motor {
     this.trece('ecran', null, { uT: d, uPoza: this.origT }, { uTaie: taie });
     if (gl.getError() === gl.OUT_OF_MEMORY || gl.isContextLost()) throw new Error('memorie');
   }
+
+  uita(suf) { for (const k in this.tex) if (k.includes(suf) && (k.endsWith(suf) || k.endsWith(suf + '_a'))) { this.gl.deleteTexture(this.tex[k].id); delete this.tex[k]; } }
 
   inchide() { this.gl.getExtension('WEBGL_lose_context')?.loseContext(); this.canvas.width = this.canvas.height = 1; }
 }
