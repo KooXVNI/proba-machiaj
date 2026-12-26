@@ -1,5 +1,5 @@
 // Așezarea manuală a unei fețe: câteva puncte trase de utilizator îndoaie restul după ele.
-import { MODEL } from './model.js?v=7';
+import { MODEL, ADANC } from './model.js?v=8';
 
 const mij = (f, l) => ({ x: l.reduce((s, i) => s + f[i].x, 0) / l.length, y: l.reduce((s, i) => s + f[i].y, 0) / l.length });
 
@@ -41,3 +41,19 @@ export function indoaie(f, a, b) {
   const w = M.map((r, i) => [r[N] / r[i], r[N + 1] / r[i]]);
   return f.map((q) => { let x = w[n][0] + w[n + 1][0] * q.x / sc + w[n + 2][0] * q.y / sc, y = w[n][1] + w[n + 1][1] * q.x / sc + w[n + 2][1] * q.y / sc; for (let i = 0; i < n; i++) { const u = U(q.x - a[i].x, q.y - a[i].y); x += w[i][0] * u; y += w[i][1] * u; } return { x, y }; });
 }
+
+// Cum e întors capul: potrivește forma 3D medie peste punctele găsite în poză.
+// A duce o deplasare din spațiul capului (dreapta, jos, spre privitor) în pixeli.
+export function pozitie(f) {
+  const n = 468, c = [0, 0, 0], m = [0, 0], X = (i) => [MODEL[i * 2], MODEL[i * 2 + 1], ADANC[i]];
+  for (let i = 0; i < n; i++) { const q = X(i); for (let k = 0; k < 3; k++) c[k] += q[k] / n; m[0] += f[i].x / n; m[1] += f[i].y / n; }
+  const S = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], T = [[0, 0, 0], [0, 0, 0]];
+  for (let i = 0; i < n; i++) { const q = X(i).map((x, k) => x - c[k]), d = [f[i].x - m[0], f[i].y - m[1]]; for (let a = 0; a < 3; a++) { for (let b = 0; b < 3; b++) S[a][b] += q[a] * q[b]; T[0][a] += d[0] * q[a]; T[1][a] += d[1] * q[a]; } }
+  const cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const I = [cr(S[1], S[2]), cr(S[2], S[0]), cr(S[0], S[1])], det = dot(S[0], I[0]), A = T.map((t) => [0, 1, 2].map((k) => dot(t, I.map((r) => r[k])) / det)).map((r) => r);
+  // S e simetrică, deci inversa ei se citește la fel pe rânduri și pe coloane
+  const s = Math.sqrt((dot(A[0], A[0]) + dot(A[1], A[1])) / 2), w = cr(A[0], A[1]), l = Math.hypot(...w) || 1, sg = w[2] < 0 ? -1 : 1;
+  return { A, s, lat: s * Math.hypot(MODEL[454 * 2] - MODEL[234 * 2], ADANC[454] - ADANC[234]), spre: w.map((x) => x * sg / l) };
+}
+export const LAT0 = Math.abs(MODEL[454 * 2] - MODEL[234 * 2]);
+export const punct3 = (i) => [MODEL[i * 2], MODEL[i * 2 + 1], ADANC[i]];

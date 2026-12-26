@@ -21,9 +21,11 @@ const FS = {
 
   // forma difuză x limita x corecturile făcute cu pensula (R = adăugat, G = șters)
   masca: CAP + `uniform sampler2D uT,uClip,uPaint; uniform float uClipOn,uPaintOn,uAdd,uG;
-  void main(){ float m = min(1., texture(uT,v).r*uG); m *= mix(1., texture(uClip,v).r, uClipOn);
+  void main(){ float a = texture(uT,v).r, m = uG < 0. ? (1.-exp(uG*a))*.94 : min(1., a*uG); m *= mix(1., texture(uClip,v).r, uClipOn);
     if(uPaintOn>.5){ vec4 p = texture(uPaint,v); m = clamp(m*(1.-p.g) + p.r*uAdd, 0., 1.); }
     o = vec4(m); }`,
+
+  maxim: CAP + `uniform sampler2D uT,uB; void main(){ o = max(texture(uT,v), texture(uB,v)); }`,
 
   // pielea: ovalul feței, mai puțin părul sau ramele căzute peste ea
   piele: CAP + `uniform sampler2D uT,uPoza; uniform vec3 uTen;
@@ -90,7 +92,9 @@ const FS = {
       vec3 b = lin(texture(uBlur,v).rgb); float lb = max(lum(b),.004), g = clamp(lr*.97/lb-1.,0.,.9)*m*uK;
       t = C*(1.+g); vec3 cr = uRef/lr*lum(t); t = mix(t, cr*mix(vec3(1.),clamp(C/max(b*l/lb,vec3(.003)),.7,1.4),.8), m*uK*.35);
     } else if(uMod==5){     // tuș, gene: la fel de închis ca cel mai închis ton din poză
-      vec3 n = uCol*.9 + uNegru; t = mix(C, n*(.85+.6*min(l,.5)), m*uK);
+      vec3 n = (uCol*.9 + uNegru)*(.85+.6*min(l,.5)); float ln = lum(n);
+      float peste = ln<.12 ? smoothstep(ln*.9, ln*1.5+.004, l) : 1.;       // un tuș închis nu deschide niciodată ce e sub el (păr, fundal)
+      t = mix(C, n, m*uK*peste);
     } else if(uMod==6){     // sprâncene: colorează firele, abia atinge pielea dintre ele
       float fir = 1.-smoothstep(.35,.85,r); vec3 pe = C*pow(clamp(R,vec3(.08),vec3(1.)), vec3(m*uK*.5));
       float lc = max(lum(uCol),.004); vec3 fi = mix(C, uCol*(.45+.55*l/lc)*min(1.6,.6+l/lc*.4), m*uK*.8); t = mix(pe, fi, fir);
@@ -254,6 +258,13 @@ export class Motor {
     const x = this.t('piele0', this.mW, this.mH);
     this.trece('piele', x, { uT: this.tex.m_oval, uPoza: this.pozaT }, { uTen: ten });
     return this.blur(x, 'piele' + suf, this.mW, this.mH, Math.max(1, sigmaPx * 0.35), 'r8');
+  }
+
+  // pielea largă: ovalul, fără păr și fundal, judecat pe poza difuză ca genele și cutele să nu conteze
+  zona(ten, suf) {
+    const x = this.t('zona0', this.mW, this.mH); this.trece('piele', x, { uT: this.tex.m_oval, uPoza: this.tex['pozaDif' + suf] }, { uTen: ten });
+    const y = this.t('zona1', this.mW, this.mH); this.trece('maxim', y, { uT: x, uB: this.tex['piele' + suf] });
+    this.trece('masca', this.t('zona' + suf, this.mW, this.mH), { uT: y, uClip: this.tex['m_faraOchi' + suf] }, { uClipOn: 1, uPaintOn: 0, uAdd: 0, uG: 1.25 }); return this.tex['zona' + suf];
   }
 
   pozaDifuza(sigmaPx, suf = '') {

@@ -34,22 +34,32 @@ async function inBucata(img, W, H, x, y, w, h) {
   return r.map((f) => f.map((q) => ({ x: (x + q.x * w) / W, y: (y + q.y * h) / H })));
 }
 
-// Întoarce fețele cu puncte între 0 și 1. Dacă fața e mică în cadru, caută și pe bucăți.
+// Întoarce fețele cu puncte între 0 și 1. Un portret mare e gata din prima; la pozele
+// de grup sau cu fețe mici caută și pe bucăți, altfel cei din spate rămân negăsiți.
+export const MAX_FETE = 12;
 export async function gasesteFete(img, W, H) {
-  let fete = await inBucata(img, W, H, 0, 0, W, H);
-  if (!fete.length) {
+  const fete = [], cr = W / H;
+  // aceeași față: centre apropiate și mărimi asemănătoare
+  const adauga = (f) => {
+    const a = cutie(f); if (a.w * W < 26 || a.w * cr > a.h * 1.7 || a.x + a.w / 2 < 0 || a.x + a.w / 2 > 1 || a.y + a.h / 2 < 0 || a.y + a.h / 2 > 1) return;
+    if (!fete.some((g) => { const b = cutie(g); return Math.hypot((a.x + a.w / 2 - b.x - b.w / 2) * cr, a.y + a.h / 2 - b.y - b.h / 2) < Math.max(a.h, b.h) * 0.5; })) fete.push(f);
+  };
+  (await inBucata(img, W, H, 0, 0, W, H)).forEach(adauga);
+  if (fete.length !== 1 || cutie(fete[0]).h < 0.22) {
     for (const s of [0.6, 0.4]) {
       const w = W * s, h = H * s, n = s > 0.5 ? 2 : 3;
       for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-        for (const f of await inBucata(img, W, H, (W - w) * i / (n - 1), (H - h) * j / (n - 1), w, h)) {
-          const a = cutie(f);
-          if (!fete.some((g) => { const b = cutie(g); return Math.hypot(a.x + a.w / 2 - b.x - b.w / 2, a.y + a.h / 2 - b.y - b.h / 2) < Math.max(a.h, b.h) * 0.5; })) fete.push(f);
+        const x = (W - w) * i / (n - 1), y = (H - h) * j / (n - 1);
+        // fețele tăiate de marginea bucății ies strâmbe; le prinde bucata vecină
+        for (const f of await inBucata(img, W, H, x, y, w, h)) {
+          const a = cutie(f), m = 0.004;
+          if ((x > 1 && a.x * W < x + W * m) || (y > 1 && a.y * H < y + H * m) || (x + w < W - 1 && (a.x + a.w) * W > x + w - W * m) || (y + h < H - 1 && (a.y + a.h) * H > y + h - H * m)) continue;
+          adauga(f);
         }
       }
-      if (fete.length) break;
     }
   }
-  return fete.sort((a, b) => cutie(a).x - cutie(b).x).slice(0, 4);
+  return fete.sort((a, b) => cutie(b).h - cutie(a).h).slice(0, MAX_FETE).sort((a, b) => cutie(a).x - cutie(b).x);
 }
 
 // Caută o față într-un loc anume, la mai multe mărimi și înclinări

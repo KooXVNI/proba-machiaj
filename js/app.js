@@ -1,12 +1,12 @@
-import { Motor, hexRgb } from './motor.js?v=7';
-import { DESEN, piele, faraOchi, latimeFata } from './masti.js?v=7';
-import { UNELTE, UNEALTA, LOOKURI, valoriPornire } from './unelte.js?v=7';
-import { pregatesteFata, gasesteFete, decupeaza, cautaIn, cutieFata } from './detectare.js?v=7';
-import { estimeazaPar, unesteParul } from './par.js?v=7';
-import { masoara, curata, propune } from './curatare.js?v=7';
-import { fataMedie, indoaie, locuri, PRINSE } from './fete.js?v=7';
-import { analizeaza, compune } from './surpriza.js?v=7';
-import { deschideCamera } from './camera.js?v=7';
+import { Motor, hexRgb } from './motor.js?v=8';
+import { DESEN, piele, faraOchi, OCHI } from './masti.js?v=8';
+import { UNELTE, UNEALTA, LOOKURI, valoriPornire } from './unelte.js?v=8';
+import { pregatesteFata, gasesteFete, decupeaza, cautaIn, cutieFata } from './detectare.js?v=8';
+import { estimeazaPar, unesteParul } from './par.js?v=8';
+import { masoara, curata, propune } from './curatare.js?v=8';
+import { fataMedie, indoaie, locuri, PRINSE, pozitie, LAT0 } from './fete.js?v=8';
+import { analizeaza, compune } from './surpriza.js?v=8';
+import { deschideCamera } from './camera.js?v=8';
 
 const $ = (i) => document.getElementById(i);
 const el = (tag, atr = {}, ...copii) => { const e = document.createElement(tag); for (const k in atr) { if (k === 'cls') e.className = atr[k]; else if (k.startsWith('on')) e[k] = atr[k]; else if (k === 'c') e.style.setProperty('--c', atr[k]); else if (atr[k] !== undefined) e.setAttribute(k, atr[k]); } e.append(...copii); return e; };
@@ -53,7 +53,7 @@ async function deschide(sursa, pastreaza = null) {
   $('start').hidden = true; $('editor').hidden = false;
   if (!motor) motor = new Motor($('ecran'));
   P = nou; urme = []; motor.poza(P.mic, P.w, P.h); panzePensula.clear();
-  for (const t in motor.tex) if (/^(m_|p_|piele#|pozaDif#)/.test(t)) { motor.gl.deleteTexture(motor.tex[t].id); delete motor.tex[t]; }
+  for (const t in motor.tex) if (/^(m_|p_|piele#|pozaDif#|zona#)/.test(t)) { motor.gl.deleteTexture(motor.tex[t].id); delete motor.tex[t]; }
   if (!pastreaza) { V = valoriPornire(); vechi = doarMach(V); unealta = 'lookuri'; oprestePensula(); }
   else if (V.fundal.mod !== 'original' || pastreaza.om.some((o) => o.stil.par.intens) || V.repara.curat) setTimeout(() => nevoie(), 0);
   edit = null; asteapta = false; $('fete').replaceChildren(); $('fete').hidden = true; istoric = []; poz = -1; memoreaza(); incadreaza(); arata(); panou(); paleta(); feteUI();
@@ -131,20 +131,21 @@ function faMasti(m, glob, cache, tot = false) {
   if (glob.has('raza') && P.pers && V.fundal.mod === 'estompat') m.fundalDifuz(m.W * (0.002 + 0.028 * V.fundal.raza / 100));
 }
 function mastiFata(m, f, o, ids, cache) {
-  const S = '#' + o.id, V1 = o.stil, inf = o.inf, lat = Math.hypot((f[454].x - f[234].x) * m.W, (f[454].y - f[234].y) * m.H), psf = inf.psf * m.W / P.w;
-  const cu = (fn, val) => (c, w, h) => fn(c, f.map((t) => ({ x: t.x * w, y: t.y * h })), val);
+  const S = '#' + o.id, V1 = o.stil, inf = o.inf, lat = inf.p.lat * m.W / P.w, psf = inf.psf * m.W / P.w;
+  const cu = (fn, val) => (c, w, h) => { const g = f.map((t) => ({ x: t.x * w, y: t.y * h })), k = w / P.w; g.p = { ...inf.p, lat: inf.p.lat * k, s: inf.p.s * k, A: inf.p.A.map((r) => r.map((x) => x * k)) }; g.viz = inf.viz; g.moaleGene = inf.moaleGene; fn(c, g, val); };
   if (ids.has('piele')) {
     m.pieleT(cu(piele), inf.ten, lat * 0.012, S);
     m.masca('faraOchi' + S, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); cu(faraOchi)(c, w, h); }, lat * 0.003);
-    m.pozaDifuza(lat * 0.022, S);
+    m.pozaDifuza(lat * 0.022, S); m.zona(inf.ten, S);
   }
-  const pl = m.tex['piele' + S], fo = m.tex['m_faraOchi' + S];
+  const pl = m.tex['piele' + S], fo = m.tex['m_faraOchi' + S], zo = m.tex['zona' + S];
   for (const id of ['ten', 'contur', 'iluminator', 'blush', 'fard', 'tus', 'gene', 'sprancene', 'buze', 'lentile']) {
     if (!ids.has(id)) continue;
     const v = V1[id], pn = pensulaT(m, id + S, m.mW, m.mH, cache), moale = id === 'gene' ? Math.max(psf * 0.75, lat * 0.0013) : Math.hypot(psf * 0.8, lat * MOALE[id] * (0.08 + 0.92 * v.fin / 100));
-    m.masca(id + S, cu(DESEN[id], v), moale, { clip: { ten: pl, contur: pl, iluminator: pl, blush: pl, fard: fo }[id] || null, pensula: pn, tarie: { tus: 1.45, gene: 1.7 }[id] || 1 });
+    if (id === 'gene') inf.moaleGene = moale / lat;
+    m.masca(id + S, cu(DESEN[id], v), moale, { clip: { ten: pl, contur: pl, iluminator: pl, blush: pl, fard: zo }[id] || null, pensula: pn, tarie: id === 'gene' ? -Math.min(6, 3.8 * Math.max(1, moale / (lat * 0.0016)) ** 0.6) : id === 'tus' ? 1.45 : 1 });
     if (id === 'ten') m.masca('cearcan' + S, cu(DESEN.cearcan), lat * 0.022, { clip: fo, pensula: pn, adauga: 0 });
-    if (id === 'fard') m.masca('pliu' + S, cu(DESEN.pliu, v), lat * MOALE.fard * (0.15 + 0.6 * v.fin / 100), { clip: fo, pensula: pn, adauga: 0 });
+    if (id === 'fard') m.masca('pliu' + S, cu(DESEN.pliu, v), lat * MOALE.fard * (0.15 + 0.6 * v.fin / 100), { clip: zo, pensula: pn, adauga: 0 });
     if (id === 'buze') {
       m.prindeBuze('buze' + S, lum(inf.ref.buze), Math.max(lat * 0.004, psf * 0.8));
       m.masca('creion' + S, cu(DESEN.creion), lat * (0.0015 + 0.005 * v.fin / 100), { clip: m.tex['m_buze' + S], pensula: pn, adauga: 0 });
@@ -183,6 +184,25 @@ function masoaraClaritatea(f) {
   }
   return v.length ? Math.min(3.5, Math.max(0.5, v.reduce((a, b) => a + b, 0) / v.length)) : 0.8;
 }
+// Cât se vede din fiecare pleoapă (0..1, de la colțul exterior la cel interior) și cât loc
+// are codița: după întoarcerea capului și după ce e chiar în poză acolo, piele sau păr.
+function masoaraVederea(f, inf) {
+  const { A, lat, spre } = inf.p, l0 = lum(inf.ten), cr = (c) => { const l = lum(c); return [(c[0] - l) / Math.max(l, 0.08), (c[2] - l) / Math.max(l, 0.08)]; }, t0 = cr(inf.ten), R = Math.max(1, Math.round(lat * 0.012));
+  const piele = (x, y) => { x = Math.round(x) - R; y = Math.round(y) - R; if (x < 0 || y < 0 || x + 2 * R >= P.w || y + 2 * R >= P.h) return 0; const d = P.date.getImageData(x, y, 2 * R + 1, 2 * R + 1).data; let n = 0; for (let i = 0; i < d.length; i += 4) { const c = [d[i] / 255, d[i + 1] / 255, d[i + 2] / 255], q = cr(c); if (Math.hypot(q[0] - t0[0], q[1] - t0[1]) < 0.62 && lum(c) > l0 * 0.24) n++; } return n / (d.length / 4); };
+  const pr = (x, y, z) => ({ x: (A[0][0] * x + A[0][1] * y + A[0][2] * z) * LAT0, y: (A[1][0] * x + A[1][1] * y + A[1][2] * z) * LAT0 }), s01 = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const ochi = [], coada = [];
+  for (const o of OCHI) {
+    const lt = o.ext === 33 ? -1 : 1, l = [o.ext, ...o.sus, o.int].map((i) => ({ x: f[i].x * P.w, y: f[i].y * P.h }));
+    const v = l.map((q, i) => { // deasupra pleoapei trebuie să fie piele; genele naturale pot ascunde primul punct
+      const t = i / 8, u = (0.8 - 0.9 * t), n = Math.sin(u) * lt * spre[0] + Math.cos(u) * spre[2], a = [0.035, 0.055, 0.075].map((k) => { const e = pr(0, -k, 0); return piele(q.x + e.x, q.y + e.y); });
+      return s01(-0.02, 0.34, n) * s01(0.2, 0.6, Math.max(...a));
+    });
+    ochi.push(v.map((x, i) => (x * 2 + (v[i - 1] ?? x) + (v[i + 1] ?? x)) / 4));
+    let k = 0; const e = pr(lt * 0.74, -0.5, -0.42), le = Math.hypot(e.x, e.y) || 1; for (let i = 2; i <= 12; i++) { const r = i / 12 * 0.085 * lat; if (piele(l[0].x + e.x / le * r, l[0].y + e.y / le * r) < 0.3 && i > 4) break; k = i / 12; } coada.push(k * s01(0.05, 0.4, v[0] + v[1]));
+  }
+  return { ochi, coada };
+}
+
 const murdar = {
   glob: new Set(),
   add(id) { if (!PE_FATA.includes(id)) this.glob.add(id); else for (const o of alesi()) o.mur.add(id); },     // doar la fețele alese
@@ -192,7 +212,7 @@ const TOATE = ['baza', ...PE_FATA, 'fundal'];
 function toateMastile() {
   P.om.forEach((o, i) => {
     if (o.inf) return; const f = P.fete[i], c = (l) => culoareMedie(l, f), ten = c([50, 280, 205, 425, 101, 330, 151, 9]);
-    o.inf = { ten, ref: { ten, buze: c([[181, 178], [84, 87], [17, 14], [314, 317], [405, 402], [39, 81], [37, 82], [267, 312], [269, 311]]), fard: c([[223, 159], [443, 386], [222, 158], [442, 385], [224, 160], [444, 387]]), blush: c([205, 425, 50, 280]), iris: c([469, 470, 471, 474, 475, 476]) }, ...masoaraLumina(f), psf: masoaraClaritatea(f) };
+    o.inf = { ten, ref: { ten, buze: c([[181, 178], [84, 87], [17, 14], [314, 317], [405, 402], [39, 81], [37, 82], [267, 312], [269, 311]]), fard: c([[223, 159], [443, 386], [222, 158], [442, 385], [224, 160], [444, 387]]), blush: c([205, 425, 50, 280]), iris: c([469, 470, 471, 474, 475, 476]) }, ...masoaraLumina(f), psf: masoaraClaritatea(f), p: pozitie(inPx(f)) }; o.inf.viz = masoaraVederea(f, o.inf);
     PE_FATA.forEach((t) => o.mur.add(t));
   });
   P.gata = true; murdar.glob.add('baza'); murdar.glob.add('fundal');

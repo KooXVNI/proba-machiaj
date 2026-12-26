@@ -1,3 +1,4 @@
+import { LAT0, punct3 } from './fete.js?v=8';
 // Formele de machiaj, desenate din punctele feței (478 de puncte).
 // Fiecare funcție desenează alb pe negru; marginile difuze se fac apoi în motor.
 
@@ -19,7 +20,12 @@ const lerp = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const norm = (a) => { const l = Math.hypot(a.x, a.y) || 1; return { x: a.x / l, y: a.y / l }; };
 
-export const latimeFata = (f) => dist(f[234], f[454]);
+// f.p = poziția capului (vezi fete.js). Mărimile țin de cap, nu de cât se vede din el.
+export const latimeFata = (f) => f.p ? f.p.lat : dist(f[234], f[454]);
+// deplasare din spațiul capului, în lățimi de față, dusă în pixelii pozei
+const in2 = (f, [x, y, z]) => { const k = LAT0, A = f.p.A; return { x: (A[0][0] * x + A[0][1] * y + A[0][2] * z) * k, y: (A[1][0] * x + A[1][1] * y + A[1][2] * z) * k }; };
+const neted01 = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const dinTabel = (v, t) => { const x = Math.min(1, Math.max(0, t)) * (v.length - 1), i = Math.min(v.length - 2, x | 0); return v[i] + (v[i + 1] - v[i]) * (x - i); };
 
 // Curbă netedă prin puncte (Catmull-Rom)
 function curba(ctx, pts, inchis, continua) {
@@ -65,6 +71,14 @@ function pata(ctx, c, rx, ry, unghi, a) {
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.fill(); ctx.restore();
 }
 
+// pată pe obraz, turtită după cum e înclinată suprafața acolo
+function pata3(ctx, f, c, i, spre, rx, ry, a) {
+  const p0 = punct3(i), p1 = punct3(spre), n = p0.map((x, k) => x / [1, 3, 1][k]), un = (v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l); }, cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const u = un(p1.map((x, k) => x - p0[k])), v = un(cr(un(n), u)), U = in2(f, u), W = in2(f, v), k = latimeFata(f) / Math.max(1e-6, f.p.s * LAT0);
+  const spate = neted01(-0.05, 0.3, un(n).reduce((s, x, q) => s + x * f.p.spre[q], 0));
+  ctx.save(); ctx.transform(U.x * rx * k, U.y * rx * k, W.x * ry * k, W.y * ry * k, c.x, c.y); pata(ctx, { x: 0, y: 0 }, 1, 1, 0, a * spate); ctx.restore();
+}
+
 export const conturOchi = (f, o) => [f[o.ext], ...p(f, o.sus), f[o.int], ...p(f, o.jos).reverse()];
 const pleoapaSus = (f, o) => [f[o.ext], ...p(f, o.sus), f[o.int]];
 const pleoapaJos = (f, o) => [f[o.ext], ...p(f, o.jos), f[o.int]];
@@ -76,9 +90,18 @@ function ovalInalt(f, cat) {
   return p(f, OVAL).map((q) => { const t = ((q.x - m.x) * up.x + (q.y - m.y) * up.y) / (H / 2), k = Math.max(0, t) ** 2 * H * cat; return { x: q.x + up.x * k, y: q.y + up.y * k }; });
 }
 
+// Când capul e întors, ovalul se îndoaie spre interior pe partea ascunsă; conturul
+// adevărat e învelișul tuturor punctelor.
+function invelis(f) {
+  const q = f.slice(0, 468).sort((a, b) => a.x - b.x || a.y - b.y), cr = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const jum = (l) => { const h = []; for (const p1 of l) { while (h.length > 1 && cr(h[h.length - 2], h[h.length - 1], p1) <= 0) h.pop(); h.push(p1); } h.pop(); return h; };
+  return [...jum(q), ...jum(q.reverse())];
+}
+
 // Pielea feței: ovalul, fără ochi și buze. Limitează tot ce se dă pe ten.
 export function piele(ctx, f) {
   alb(ctx); ctx.beginPath(); curba(ctx, ovalInalt(f, 0.2), true); ctx.fill();
+  ctx.beginPath(); invelis(f).forEach((q, i) => ctx[i ? 'lineTo' : 'moveTo'](q.x, q.y)); ctx.closePath(); ctx.fill();
   negru(ctx);
   for (const o of OCHI) { ctx.beginPath(); curba(ctx, conturOchi(f, o), true); ctx.fill(); }
   ctx.beginPath(); curba(ctx, p(f, BUZE_EXT), true); ctx.fill();
@@ -90,7 +113,7 @@ export function faraOchi(ctx, f) {
 }
 
 export const DESEN = {
-  ten(ctx, f) { alb(ctx); ctx.beginPath(); curba(ctx, ovalInalt(f, 0.17), true); ctx.fill(); },
+  ten(ctx, f) { alb(ctx); ctx.beginPath(); curba(ctx, ovalInalt(f, 0.17), true); ctx.fill(); ctx.beginPath(); invelis(f).forEach((q, i) => ctx[i ? 'lineTo' : 'moveTo'](q.x, q.y)); ctx.closePath(); ctx.fill(); },
   cearcan(ctx, f) {
     alb(ctx);
     for (const o of OCHI) {
@@ -129,7 +152,7 @@ export const DESEN = {
     for (const [mar, pomet, tampla] of [[205, 117, 234], [425, 346, 454]]) {
       const jos = lerp(f[mar], f[pomet], 0.35), inalt = lerp(f[pomet], f[tampla], 0.35);
       const c = lerp(jos, inalt, sus), u = Math.atan2(f[tampla].y - f[mar].y, f[tampla].x - f[mar].x);
-      pata(ctx, c, w * 0.17 * m, w * 0.105 * m, u, 1);
+      if (f.p) pata3(ctx, f, c, pomet, tampla, 0.21 * m, 0.115 * m, 1); else pata(ctx, c, w * 0.17 * m, w * 0.105 * m, u, 1);
     }
   },
   fard(ctx, f, s) {
@@ -155,60 +178,63 @@ export const DESEN = {
   },
   tus(ctx, f, s) {
     const w = latimeFata(f), gros = w * (0.003 + 0.022 * s.grosime / 100);
-    for (const o of OCHI) {
+    OCHI.forEach((o, io) => {
+      if (s.jos > 0) { const l = pleoapaJos(f, o); for (let i = 0; i < 5; i++) dara(ctx, l.slice(i, i + 3), w * (0.003 + 0.003 * s.grosime / 100), s.jos / 100 * (0.85 - i * 0.16) * (f.p ? dinTabel(f.viz.ochi[io], i / 8) : 1)); }
       const linie = pleoapaSus(f, o), centru = lerp(f[o.ext], f[o.int], 0.5);
       const N = 24, jos = [], sus = [];
       for (let i = 0; i <= N; i++) {
         const t = i / N, q = peLinie(linie, t), q2 = peLinie(linie, Math.min(1, t + 0.02)), q1 = peLinie(linie, Math.max(0, t - 0.02));
         let nrm = norm({ x: -(q2.y - q1.y), y: q2.x - q1.x });
         if (nrm.x * (q.x - centru.x) + nrm.y * (q.y - centru.y) < 0) nrm = { x: -nrm.x, y: -nrm.y };
-        const g = gros * (0.1 + 0.9 * Math.pow(1 - t, 1.1));
+        const g = gros * (0.1 + 0.9 * Math.pow(1 - t, 1.1)) * (f.p ? dinTabel(f.viz.ochi[io], t) : 1);
         jos.push(q); sus.push({ x: q.x + nrm.x * g, y: q.y + nrm.y * g });
       }
       alb(ctx); ctx.lineJoin = 'round';
       ctx.beginPath(); curba(ctx, jos); curba(ctx, sus.slice().reverse(), false, true); ctx.closePath(); ctx.fill();
-      
       if (s.coada > 0) {
         const afara = norm({ x: f[o.ext].x - f[o.int].x, y: f[o.ext].y - f[o.int].y });
         const spr = norm({ x: f[o.coada].x - f[o.ext].x, y: f[o.coada].y - f[o.ext].y });
         const d = norm({ x: afara.x * 0.8 + spr.x * 0.6, y: afara.y * 0.8 + spr.y * 0.6 });
-        const L = w * 0.085 * s.coada / 100, v = { x: f[o.ext].x + d.x * L, y: f[o.ext].y + d.y * L };
+        let L = w * 0.085 * s.coada / 100;
+        if (f.p) { // urmează tâmpla care se duce în spate și se oprește unde se termină pielea
+          const e = in2(f, [o.ext === 33 ? -0.74 : 0.74, -0.5, -0.42]), l = Math.hypot(e.x, e.y) || 1; d.x = e.x / l; d.y = e.y / l; L *= Math.min(1.1, l / (f.p.s * LAT0));
+          L = Math.min(L, f.viz.coada[io] * w * 0.085); if (L < w * 0.006) return;
+        }
+        const v = { x: f[o.ext].x + d.x * L, y: f[o.ext].y + d.y * L };
         const start = sus[Math.round(N * 0.16)], j = jos[0];
         ctx.beginPath(); ctx.moveTo(j.x, j.y);
         ctx.quadraticCurveTo(j.x + d.x * L * 0.45 + afara.x * L * 0.08, j.y + d.y * L * 0.4, v.x, v.y);
         ctx.quadraticCurveTo(sus[0].x + d.x * L * 0.2, sus[0].y + d.y * L * 0.2, start.x, start.y);
         ctx.lineTo(jos[3].x, jos[3].y); ctx.closePath(); ctx.fill();
       }
-      if (s.jos > 0) { const l = pleoapaJos(f, o); for (let i = 0; i < 5; i++) dara(ctx, l.slice(i, i + 3), w * (0.003 + 0.003 * s.grosime / 100), s.jos / 100 * (0.85 - i * 0.16)); }
-    }
+    });
   },
   gene(ctx, f, s) {
-    const w = latimeFata(f), n = Math.round(22 + 46 * s.desime / 100), L = w * (0.012 + 0.042 * s.lungime / 100);
+    const w = latimeFata(f), L = (0.02 + 0.06 * s.lungime / 100), mg = f.moaleGene || 0.0013;
+    // într-o poză neclară, fire mai rare: altfel se lipesc într-o bandă neagră
+    const n = Math.round(Math.min(20 + 34 * s.desime / 100, Math.max(9, (0.062 + 0.03 * s.desime / 100) / mg))), rad = Math.min(1, (0.0022 / mg) ** 0.8);
     OCHI.forEach((o, io) => {
-      const afara = norm({ x: f[o.ext].x - f[o.int].x, y: f[o.ext].y - f[o.int].y });
-      let sus = { x: afara.y, y: -afara.x };
-      const spre = { x: f[o.pliu[3]].x - f[o.sus[3]].x, y: f[o.pliu[3]].y - f[o.sus[3]].y };
-      if (sus.x * spre.x + sus.y * spre.y < 0) sus = { x: -sus.x, y: -sus.y };
-      // fire inegale, care se adună câte două-trei la vârf, mai lungi spre colțul exterior
-      const sir = (linie, semn, lung, nr, t0, t1, sam, tarie) => {
+      const lat = o.ext === 33 ? -1 : 1;
+      // Firele pornesc din pleoapă spre privitor și se curbează în sus; proiecția după
+      // poziția capului le scurtează sau le scoate în profil, ca la o față adevărată.
+      const sir = (linie, sus, lung, nr, t0, t1, sam, tarie) => {
         for (let i = 0; i < nr; i++) {
           const z = (k) => zar(sam + i * 7 + k), t = t0 + (t1 - t0) * Math.min(1, Math.max(0, (i + (z(1) - 0.5) * 1.3) / (nr - 1)));
-          const g = Math.floor(i / 2.6), tg = t0 + (t1 - t0) * (g * 2.6 + 1.1 + zar(sam + g) * 0.6) / (nr - 1);
-          const q = peLinie(linie, t), qg = peLinie(linie, Math.min(t1, tg)), ev = 1.0 - 1.45 * t + (z(2) - 0.5) * 0.22;
-          const d = norm({ x: sus.x * semn + afara.x * ev, y: sus.y * semn + afara.y * ev });
-          const l = lung * (0.42 + 0.62 * Math.sin(Math.PI * Math.min(1, (1 - t) * 0.82 + 0.16))) * (0.62 + 0.5 * z(3));
-          const v = { x: q.x + d.x * l + (qg.x - q.x) * 0.55, y: q.y + d.y * l + (qg.y - q.y) * 0.55 };
-          const c = { x: q.x + sus.x * semn * l * 0.28 + afara.x * ev * l * 0.62, y: q.y + sus.y * semn * l * 0.28 + afara.y * ev * l * 0.62 };
-          const gr = w * (0.0017 + 0.0012 * z(4)), px = -d.y * gr, py = d.x * gr;
-          alb(ctx, tarie * (0.6 + 0.4 * z(5)));
-          ctx.beginPath(); ctx.moveTo(q.x + px, q.y + py); ctx.quadraticCurveTo(c.x + px * 0.7, c.y + py * 0.7, v.x, v.y);
-          ctx.quadraticCurveTo(c.x - px * 0.7, c.y - py * 0.7, q.x - px, q.y - py); ctx.closePath(); ctx.fill();
+          const viz = f.p ? dinTabel(f.viz.ochi[io], t) : 1; if (viz < 0.06) continue;
+          const g = Math.floor(i / 2.6), tg = t0 + (t1 - t0) * (g * 2.6 + 1.1 + zar(sam + g) * 0.6) / (nr - 1), q = peLinie(linie, t), qg = peLinie(linie, Math.min(t1, tg));
+          const ev = (0.62 - 0.98 * t + (z(2) - 0.5) * 0.16) * lat, l = lung * (0.42 + 0.62 * Math.sin(Math.PI * Math.min(1, (1 - t) * 0.82 + 0.16))) * (0.62 + 0.5 * z(3)) * (0.55 + 0.45 * viz);
+          const pas = (fata, urca, lateral) => f.p ? in2(f, [lateral * ev * l, -urca * sus * l, fata * l]) : { x: lateral * ev * l * w, y: -urca * sus * l * w };
+          const d1 = pas(0.3, 0.16, 0.5), d2 = pas(0.52, 0.68, 1), c = { x: q.x + d1.x, y: q.y + d1.y }, v = { x: q.x + d2.x + (qg.x - q.x) * 0.5, y: q.y + d2.y + (qg.y - q.y) * 0.5 };
+          const gr = w * (0.0012 + 0.0010 * z(4)) * (sus < 0 ? 0.62 : 1), nr1 = norm({ x: -(c.y - q.y), y: c.x - q.x }), nr2 = norm({ x: -(v.y - c.y), y: v.x - c.x });
+          alb(ctx, tarie * (0.6 + 0.4 * z(5)) * viz);
+          ctx.beginPath(); ctx.moveTo(q.x + nr1.x * gr, q.y + nr1.y * gr); ctx.quadraticCurveTo(c.x + nr2.x * gr * 0.75, c.y + nr2.y * gr * 0.75, v.x, v.y);
+          ctx.quadraticCurveTo(c.x - nr2.x * gr * 0.75, c.y - nr2.y * gr * 0.75, q.x - nr1.x * gr, q.y - nr1.y * gr); ctx.closePath(); ctx.fill();
         }
       };
       sir(pleoapaSus(f, o), 1, L, n, 0.0, 0.84, io * 991, 1);
       // umbra de la rădăcina genelor
-      const r = pleoapaSus(f, o); for (let i = 0; i < 6; i++) dara(ctx, r.slice(i, i + 3), w * 0.0035, (0.5 - i * 0.06) * (0.4 + 0.6 * s.desime / 100));
-      if (s.jos > 0) sir(pleoapaJos(f, o), -1, L * 0.4, Math.round(n * 0.6), 0.03, 0.72, io * 991 + 5000, s.jos / 100 * 0.7);
+      const r = pleoapaSus(f, o); for (let i = 0; i < 6; i++) dara(ctx, r.slice(i, i + 3), w * 0.003, rad * (0.34 - i * 0.045) * (0.4 + 0.6 * s.desime / 100) * (f.p ? dinTabel(f.viz.ochi[io], (i + 1) / 8) : 1));
+      if (s.jos > 0) sir(pleoapaJos(f, o), -0.62, L * 0.42, Math.round(n * 0.5), 0.03, 0.7, io * 991 + 5000, s.jos / 100 * 0.6);
     });
   },
   sprancene(ctx, f, s) {
