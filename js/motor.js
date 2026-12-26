@@ -129,12 +129,20 @@ const FS = {
 
 export const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 
+// Texturi cu 16 biți pe culoare: pe iPhone vin prin altă extensie decât pe Android
+export function precizie(gl) {
+  if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) return false;
+  const t = gl.createTexture(), f = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, 4, 4, 0, gl.RGBA, gl.HALF_FLOAT, null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(f); gl.deleteTexture(t); return ok;
+}
+
 export class Motor {
   constructor(canvas, { fin = true } = {}) {
     this.canvas = canvas;
     const gl = this.gl = canvas.getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
     if (!gl) throw new Error('fara-webgl');
-    this.fin = fin && !!gl.getExtension('EXT_color_buffer_float') ;
+    this.fin = fin && precizie(gl);
     gl.getExtension('OES_texture_float_linear');
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     this.prog = {};

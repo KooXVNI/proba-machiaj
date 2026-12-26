@@ -1,3 +1,4 @@
+import { precizie } from './motor.js?v=11';
 // Repararea pozelor făcute în lumină slabă sau comprimate prea tare.
 // Imaginea e desfăcută pe 5 niveluri de detaliu. La fiecare nivel se măsoară cât e
 // zgomot și se scoate doar atât; marginile adevărate depășesc pragul și rămân.
@@ -98,7 +99,7 @@ export async function curata(src, m) {
   const W = src.width, H = src.height, out = document.createElement('canvas'); out.width = W; out.height = H; const ox = out.getContext('2d');
   const cv = document.createElement('canvas'), gl = cv.getContext('webgl2', { alpha: false, antialias: false, preserveDrawingBuffer: true });
   if (!gl) throw new Error('fara-webgl');
-  if (!gl.getExtension('EXT_color_buffer_float')) throw new Error('fara-precizie');
+  if (!precizie(gl)) throw new Error('fara-precizie');
   const P = {}; for (const k in FS) {
     const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS[k]]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); }
     gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p); P[k] = p;

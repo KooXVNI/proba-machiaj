@@ -1,12 +1,12 @@
-import { Motor, hexRgb } from './motor.js?v=10';
-import { DESEN, piele, faraOchi, OCHI } from './masti.js?v=10';
-import { UNELTE, UNEALTA, LOOKURI, valoriPornire } from './unelte.js?v=10';
-import { pregatesteFata, gasesteFete, decupeaza, cautaIn, cutieFata } from './detectare.js?v=10';
-import { gasestePar, unesteParul } from './par.js?v=10';
-import { masoara, curata, propune } from './curatare.js?v=10';
-import { fataMedie, indoaie, locuri, PRINSE, pozitie, LAT0 } from './fete.js?v=10';
-import { analizeaza, compune } from './surpriza.js?v=10';
-import { deschideCamera } from './camera.js?v=10';
+import { Motor, hexRgb } from './motor.js?v=11';
+import { DESEN, piele, faraOchi, OCHI } from './masti.js?v=11';
+import { UNELTE, UNEALTA, LOOKURI, valoriPornire } from './unelte.js?v=11';
+import { pregatesteFata, gasesteFete, decupeaza, cautaIn, cutieFata } from './detectare.js?v=11';
+import { gasestePar, unesteParul } from './par.js?v=11';
+import { masoara, curata, propune } from './curatare.js?v=11';
+import { fataMedie, indoaie, locuri, PRINSE, pozitie, LAT0 } from './fete.js?v=11';
+import { analizeaza, compune } from './surpriza.js?v=11';
+import { deschideCamera } from './camera.js?v=11';
 
 const $ = (i) => document.getElementById(i);
 const el = (tag, atr = {}, ...copii) => { const e = document.createElement(tag); for (const k in atr) { if (k === 'cls') e.className = atr[k]; else if (k.startsWith('on')) e[k] = atr[k]; else if (k === 'c') e.style.setProperty('--c', atr[k]); else if (atr[k] !== undefined) e.setAttribute(k, atr[k]); } e.append(...copii); return e; };
@@ -35,9 +35,9 @@ const vedere = { k: 1, x: 0, y: 0, baza: 1 };
 
 /* ---------- poza ---------- */
 async function citeste(fis) {
-  try { return await createImageBitmap(fis, { imageOrientation: 'from-image' }); } catch { /* unele browsere au nevoie de <img> */ }
+  // <img> întoarce singur poza cum trebuie în toate browserele; varianta a doua e de rezervă
   const u = URL.createObjectURL(fis);
-  try { const i = new Image(); i.src = u; await i.decode(); return i; } finally { setTimeout(() => URL.revokeObjectURL(u), 2000); }
+  try { const i = new Image(); i.src = u; await i.decode(); return i; } catch { return await createImageBitmap(fis, { imageOrientation: 'from-image' }); } finally { setTimeout(() => URL.revokeObjectURL(u), 2000); }
 }
 
 function panza(sursa, w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(sursa, 0, 0, w, h); return c; }
@@ -621,7 +621,10 @@ $('bSalveaza').onclick = async () => {
   const nume = `machiaj-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.jpg`, f = new File([r.b], nume, { type: 'image/jpeg' });
   $('dImg').src = ultUrl; $('dInfo').textContent = `${r.w} × ${r.h} pixeli, ${(r.b.size / 1048576).toFixed(1).replace('.', ',')} MB`;
   $('dDescarca').href = ultUrl; $('dDescarca').download = nume;
-  $('dTrimite').hidden = !navigator.canShare?.({ files: [f] }); $('dTrimite').onclick = () => navigator.share({ files: [f] }).catch(() => {});
+  // pe iPhone, descărcarea ajunge în Fișiere; în Poze se ajunge doar prin meniul de trimitere
+  const trimite = !!navigator.canShare?.({ files: [f] }), iph = trimite && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
+  $('dTrimite').textContent = iph ? 'Salvează în Poze' : 'Trimite'; $('dTrimite').className = iph ? 'plin' : 'gol'; $('dDescarca').className = iph ? 'gol' : 'plin'; if (iph) { $('dDescarca').before($('dTrimite')); $('dInfo').textContent += '. În meniul care se deschide, alege salvarea imaginii.'; }
+  $('dTrimite').hidden = !trimite; $('dTrimite').onclick = () => navigator.share({ files: [f] }).catch(() => {});
   $('dSalvare').showModal();
 };
 $('dInchide').onclick = () => $('dSalvare').close();

@@ -1,5 +1,5 @@
 // Aplicația merge și fără internet după prima deschidere.
-const VERSIUNE = 'v10', GREU = 'greu-1', APP = 'app-' + VERSIUNE;
+const VERSIUNE = 'v11', GREU = 'greu-1', APP = 'app-' + VERSIUNE;
 const FISIERE = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/motor.js', 'js/masti.js', 'js/unelte.js', 'js/detectare.js', 'js/par.js', 'js/retea.js', 'js/curatare.js', 'js/fete.js', 'js/model.js', 'js/surpriza.js', 'js/camera.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
   'fonts/hanken-grotesk-latin-wght-normal.woff2', 'fonts/hanken-grotesk-latin-ext-wght-normal.woff2'];
 const MODELE = ['face_mesh/face_mesh.js', 'face_mesh/face_mesh.binarypb', 'face_mesh/face_mesh_solution_packed_assets.data', 'face_mesh/face_mesh_solution_packed_assets_loader.js', 'face_mesh/face_mesh_solution_simd_wasm_bin.js', 'face_mesh/face_mesh_solution_simd_wasm_bin.wasm',
