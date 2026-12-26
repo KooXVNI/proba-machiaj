@@ -1,12 +1,12 @@
-import { Motor, hexRgb } from './motor.js?v=8';
-import { DESEN, piele, faraOchi, OCHI } from './masti.js?v=8';
-import { UNELTE, UNEALTA, LOOKURI, valoriPornire } from './unelte.js?v=8';
-import { pregatesteFata, gasesteFete, decupeaza, cautaIn, cutieFata } from './detectare.js?v=8';
-import { estimeazaPar, unesteParul } from './par.js?v=8';
-import { masoara, curata, propune } from './curatare.js?v=8';
-import { fataMedie, indoaie, locuri, PRINSE, pozitie, LAT0 } from './fete.js?v=8';
-import { analizeaza, compune } from './surpriza.js?v=8';
-import { deschideCamera } from './camera.js?v=8';
+import { Motor, hexRgb } from './motor.js?v=9';
+import { DESEN, piele, faraOchi, OCHI } from './masti.js?v=9';
+import { UNELTE, UNEALTA, LOOKURI, valoriPornire } from './unelte.js?v=9';
+import { pregatesteFata, gasesteFete, decupeaza, cautaIn, cutieFata } from './detectare.js?v=9';
+import { estimeazaPar, unesteParul } from './par.js?v=9';
+import { masoara, curata, propune } from './curatare.js?v=9';
+import { fataMedie, indoaie, locuri, PRINSE, pozitie, LAT0 } from './fete.js?v=9';
+import { analizeaza, compune } from './surpriza.js?v=9';
+import { deschideCamera } from './camera.js?v=9';
 
 const $ = (i) => document.getElementById(i);
 const el = (tag, atr = {}, ...copii) => { const e = document.createElement(tag); for (const k in atr) { if (k === 'cls') e.className = atr[k]; else if (k.startsWith('on')) e[k] = atr[k]; else if (k === 'c') e.style.setProperty('--c', atr[k]); else if (atr[k] !== undefined) e.setAttribute(k, atr[k]); } e.append(...copii); return e; };

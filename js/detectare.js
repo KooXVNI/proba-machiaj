@@ -23,13 +23,18 @@ export function pregatesteFata() {
 let rand = Promise.resolve();
 export const cadru = (img) => (rand = rand.catch(() => {}).then(async () => { await pregatesteFata(); rezF = []; await fm.send({ image: img }); return rezF; }));
 
+// Detectorul ține minte fața din cadrul dinainte. Un cadru gol îl face să uite;
+// reset() ar face la fel, dar pierde câte 12 MB de memorie la fiecare apel.
+const gol = document.createElement('canvas'); gol.width = gol.height = 64; { const x = gol.getContext('2d'); x.fillStyle = '#777'; x.fillRect(0, 0, 64, 64); }
+const uita = () => cadru(gol);
+
 const cutie = (f) => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const q of f) { a = Math.min(a, q.x); b = Math.min(b, q.y); c = Math.max(c, q.x); d = Math.max(d, q.y); } return { x: a, y: b, w: c - a, h: d - b }; };
 
 async function inBucata(img, W, H, x, y, w, h) {
   const k = Math.min(1, 1024 / Math.max(w, h)) , c = document.createElement('canvas');
   c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
   c.getContext('2d').drawImage(img, x, y, w, h, 0, 0, c.width, c.height);
-  await pregatesteFata(); fm.reset();
+  await pregatesteFata(); await uita();
   let r = await cadru(c); if (r.length) r = await cadru(c);        // a doua trecere așază mai exact punctele
   return r.map((f) => f.map((q) => ({ x: (x + q.x * w) / W, y: (y + q.y * h) / H })));
 }
@@ -38,13 +43,13 @@ async function inBucata(img, W, H, x, y, w, h) {
 // de grup sau cu fețe mici caută și pe bucăți, altfel cei din spate rămân negăsiți.
 export const MAX_FETE = 12;
 export async function gasesteFete(img, W, H) {
-  const fete = [], cr = W / H;
+  let fete = []; const cr = W / H;
   // aceeași față: centre apropiate și mărimi asemănătoare
   const adauga = (f) => {
     const a = cutie(f); if (a.w * W < 26 || a.w * cr > a.h * 1.7 || a.x + a.w / 2 < 0 || a.x + a.w / 2 > 1 || a.y + a.h / 2 < 0 || a.y + a.h / 2 > 1) return;
     if (!fete.some((g) => { const b = cutie(g); return Math.hypot((a.x + a.w / 2 - b.x - b.w / 2) * cr, a.y + a.h / 2 - b.y - b.h / 2) < Math.max(a.h, b.h) * 0.5; })) fete.push(f);
   };
-  (await inBucata(img, W, H, 0, 0, W, H)).forEach(adauga);
+  (await inBucata(img, W, H, 0, 0, W, H)).forEach(adauga); const dinPrima = new Set(fete);
   if (fete.length !== 1 || cutie(fete[0]).h < 0.22) {
     for (const s of [0.6, 0.4]) {
       const w = W * s, h = H * s, n = s > 0.5 ? 2 : 3;
@@ -58,8 +63,23 @@ export async function gasesteFete(img, W, H) {
         }
       }
     }
+    // O cută de haină sau un scaun poate semăna o clipă a față. Mă uit din nou, centrat
+    // pe fiecare: o față adevărată iese la fel de fiecare dată, restul dispare.
+    const bune = [];
+    for (const f of fete) { const g = await confirma(img, W, H, f, dinPrima.has(f) ? 1 : 2); if (g) bune.push(g); }
+    fete = []; bune.forEach(adauga);
   }
   return fete.sort((a, b) => cutie(b).h - cutie(a).h).slice(0, MAX_FETE).sort((a, b) => cutie(a).x - cutie(b).x);
+}
+
+async function confirma(img, W, H, f, cate) {
+  const a = cutie(f), h = a.h * H; let gasite = 0, bun = null;
+  for (const k of [2.2, 1.6, 3.2]) {
+    const g = await cautaIn(img, W, H, (a.x + a.w / 2) * W, (a.y + a.h / 2) * H, [h * k], [0]); if (!g) continue;
+    let s = 0; for (let i = 0; i < 468; i++) s += Math.hypot((f[i].x - g[i].x) * W, (f[i].y - g[i].y) * H);
+    if (s / 468 < h * 0.16) { bun ??= g; if (++gasite >= cate) return bun; }
+  }
+  return null;
 }
 
 // Caută o față într-un loc anume, la mai multe mărimi și înclinări
@@ -69,7 +89,7 @@ export async function cautaIn(img, W, H, cx, cy, marimi, unghiuri) {
     const k = 640 / m, cs = Math.cos(u), sn = Math.sin(u);
     x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#777'; x.fillRect(0, 0, 640, 640);
     x.setTransform(k * cs, -k * sn, k * sn, k * cs, 320 - k * (cs * cx + sn * cy), 320 - k * (-sn * cx + cs * cy)); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, W, H);
-    fm.reset(); let r = await cadru(c); if (r.length) r = await cadru(c);
+    await uita(); let r = await cadru(c); if (r.length) r = await cadru(c);
     const bun = r.map((f) => ({ f, b: cutie(f) })).filter(({ b }) => Math.abs(b.x + b.w / 2 - 0.5) < b.w * 0.55 && Math.abs(b.y + b.h / 2 - 0.5) < b.h * 0.55).sort((a, b) => b.b.h - a.b.h)[0];
     if (bun) return bun.f.map((q) => { const dx = (q.x - 0.5) * m, dy = (q.y - 0.5) * m; return { x: (cx + dx * cs - dy * sn) / W, y: (cy + dx * sn + dy * cs) / H }; });
   }
