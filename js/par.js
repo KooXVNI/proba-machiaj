@@ -1,16 +1,18 @@
 // Zona de păr. O găsește o rețea antrenată anume (retea.js); dacă aceea nu se încarcă,
 // rămâne estimarea după culoare de mai jos. Utilizatorul o corectează cu pensula.
-import { OVAL } from './masti.js?v=11';
-import { incarcaModel, ruleaza } from './retea.js?v=11';
+import { OVAL } from './masti.js?v=12';
+import { incarcaModel, ruleaza } from './retea.js?v=12';
+import { inPunct } from './corp.js?v=12';
+import { PAR as CPAR, FATA as CFATA } from './parti.js?v=12';
 
 const N = 512, pauza = () => new Promise((r) => setTimeout(r, 0)), stiute = new WeakMap(), lin01 = (a, b, x) => Math.min(1, Math.max(0, (x - a) / (b - a)));
 
 // Rețeaua vede capul drept, în mijloc, la două mărimi; de aproape prinde firele, de departe forma
-async function vedeParul(sursa, W, H, f) {
-  if (stiute.has(f)) return stiute.get(f);
+async function vedeParul(sursa, W, H, f, marimi) {
+  if (stiute.get(f)?.length >= marimi.length) return stiute.get(f);
   const M = await incarcaModel(), P = (i) => ({ x: f[i].x * W, y: f[i].y * H }), a = P(10), b = P(152), h = Math.hypot(b.x - a.x, b.y - a.y), u = Math.atan2(a.x - b.x, b.y - a.y), cs = Math.cos(u), sn = Math.sin(u);
   const c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d', { willReadFrequently: true }), rez = [];
-  for (const m of [2.7, 3.7]) {
+  for (const m of marimi) {
     const lat = h * m, k = N / lat, cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
     x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#808080'; x.fillRect(0, 0, N, N); x.imageSmoothingQuality = 'high';
     x.setTransform(k * cs, -k * sn, k * sn, k * cs, N / 2 - k * (cs * cx + sn * cy), N / 2 - k * (-sn * cx + cs * cy)); x.drawImage(sursa, 0, 0, W, H);
@@ -27,8 +29,10 @@ function din(q, X, Y) {
 }
 
 // altele: celelalte fețe din poză, ca părul lor să rămână al lor
-export async function gasestePar(sursa, W, H, pers, f, altele = []) {
-  let R; try { R = await vedeParul(sursa, W, H, f); } catch (e) { console.warn(e); return estimeazaPar(sursa, W, H, pers, [f]); }
+// corp: ce a văzut rețeaua mare; ea deosebește părul negru de o bluză neagră, cea mică prinde firele
+export async function gasestePar(sursa, W, H, pers, f, altele = [], corp = null) {
+  if (corp && !corp.length) corp = null; const o6 = new Float32Array(6);
+  let R; try { R = await vedeParul(sursa, W, H, f, corp ? [2.7] : [2.7, 3.7]); } catch (e) { console.warn(e); return estimeazaPar(sursa, W, H, pers, [f]); }
   const k = Math.min(1, 768 / Math.max(W, H)), w = Math.round(W * k), h = Math.round(H * k), m = new Float32Array(w * h), sem = [];
   const P = (px, py) => pers.data[Math.min(pers.height - 1, (py / h * pers.height) | 0) * pers.width + Math.min(pers.width - 1, (px / w * pers.width) | 0)] / 255;
   const a = f[10], b = f[152], A = { x: a.x * W, y: a.y * H }, B = { x: b.x * W, y: b.y * H }, L = Math.hypot(B.x - A.x, B.y - A.y), jos = { x: (B.x - A.x) / L, y: (B.y - A.y) / L };
@@ -36,16 +40,16 @@ export async function gasestePar(sursa, W, H, pers, f, altele = []) {
   const oc = document.createElement('canvas'); oc.width = w; oc.height = h; const o = oc.getContext('2d', { willReadFrequently: true }); o.fillStyle = '#fff'; o.beginPath(); OVAL.forEach((i, n) => o[n ? 'lineTo' : 'moveTo'](f[i].x * w, f[i].y * h)); o.fill(); const ov = o.getImageData(0, 0, w, h).data;
   const spr = (f[105].x * W * jos.x + f[105].y * H * jos.y + f[334].x * W * jos.x + f[334].y * H * jos.y) / 2;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const X = (x + 0.5) / k, Y = (y + 0.5) / k, v1 = din(R[0], X, Y), v2 = din(R[1], X, Y); if (v2 < 0) continue;
-    const t = X * jos.x + Y * jos.y, i = y * w + x; if (ov[i * 4 + 3] > 127 && t > spr - L * 0.02) continue;
-    const s = (t - A.x * jos.x - A.y * jos.y) / L, g = s < 1 ? 0.75 : 0.5; let v = v1 < 0 ? v2 : v1 * g + v2 * (1 - g); if (v < 0.2) continue;
-    const p = P(x, y); v *= 0.35 + 0.65 * lin01(0.02, 0.3, p);                                              // fundal întunecat luat drept păr
+    const X = (x + 0.5) / k, Y = (y + 0.5) / k, v1 = din(R[0], X, Y), v2 = corp ? (inPunct(corp, X, Y, o6) ? o6[CPAR] : -1) : din(R[1], X, Y); if (v2 < 0) continue;
+    const t = X * jos.x + Y * jos.y, i = y * w + x; if (ov[i * 4 + 3] > 127 && t > spr - L * 0.02 && !(corp && v2 > 0.6)) continue;
+    const s = (t - A.x * jos.x - A.y * jos.y) / L, g = s < 1 ? 0.75 : 0.5; let v = v1 < 0 ? v2 : corp ? v2 * 0.62 + v1 * 0.38 : v1 * g + v2 * (1 - g); if (corp && v2 < 0.12) v *= 0.4; if (v < 0.2) continue;
+    if (!corp) { const p = P(x, y); v *= 0.35 + 0.65 * lin01(0.02, 0.3, p); }                                          // fundal întunecat luat drept păr
     m[i] = v; const l = Math.abs((X - (A.x + B.x) / 2) * -jos.y + (Y - (A.y + B.y) / 2) * jos.x) / L; if (v > 0.6 && s < 0.45 && s > -0.5 && l < 0.75) sem.push(i);
   }
   const mic = document.createElement('canvas'); mic.width = w; mic.height = h; const mx = mic.getContext('2d', { willReadFrequently: true }); mx.drawImage(sursa, 0, 0, w, h); const d = mx.getImageData(0, 0, w, h).data;
   // sub bărbie, părul trebuie să semene cu cel de pe cap: altfel e umăr sau guler
   const sig = sem.filter((i) => m[i] > 0.8), lu = (i) => (d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114) / 255;
-  if (sig.length > 40) {
+  if (!corp && sig.length > 40) {
     const ls = sig.map(lu).sort((a1, b1) => a1 - b1), l0 = ls[ls.length * 0.05 | 0], l1 = ls[ls.length * 0.95 | 0], cr = [0, 2].map((c) => sig.reduce((q, i) => q + d[i * 4 + c] / 255 - lu(i), 0) / sig.length);
     for (let i = 0; i < m.length; i++) if (m[i]) { const X = (i % w + 0.5) / k, Y = ((i / w | 0) + 0.5) / k, q = (X * jos.x + Y * jos.y - A.x * jos.x - A.y * jos.y) / L; if (q < 0.95) continue; const l = lu(i), e = Math.max(0, l0 - l, l - l1 - 0.03) + Math.hypot(d[i * 4] / 255 - l - cr[0], d[i * 4 + 2] / 255 - l - cr[1]) * 0.6; m[i] *= 1 - lin01(0.05, 0.13, e) * lin01(0.95, 1.1, q); }
   }

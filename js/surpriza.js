@@ -1,6 +1,8 @@
 // „Surprinde-mă”: citește din poză ochii, tenul, părul și hainele, apoi alege nuanțe
 // potrivite. Pune doar sliderele; totul se poate schimba după aceea.
-import { conturOchi, OCHI } from './masti.js?v=11';
+import { conturOchi, OCHI } from './masti.js?v=12';
+import { inPunct } from './corp.js?v=12';
+import { HAINE } from './parti.js?v=12';
 
 const lin = (x) => Math.max(0, x) ** 2.2, DEG = 180 / Math.PI;
 const lum = (c) => c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114;
@@ -26,6 +28,7 @@ function culoareOchi(src, f, alb, psf) {
     const m0 = Math.ceil(R * 2.6), bx = Math.max(0, c.x - m0 | 0), by = Math.max(0, c.y - m0 | 0), e = ctx.getImageData(bx, by, m0 * 2, m0 * 2).data; let refl = 0, tot = 0;
     for (let i = 0; i < e.length; i += 16) { const x = bx + (i / 4) % (m0 * 2), y = by + (i / 4 / (m0 * 2) | 0); if (Math.hypot(x - c.x, y - c.y) < R * 1.15) continue; tot++; const q = lab(curat([e[i] / 255, e[i + 1] / 255, e[i + 2] / 255], alb)); if (q.b < -11 && q.L > 30) refl++; }
     if (refl > tot * 0.025) return null;
+    const s0 = px(o.ext === 33 ? 159 : 386), j0 = px(o.ext === 33 ? 145 : 374); if (Math.hypot(s0.x - j0.x, s0.y - j0.y) < R * 1.05) continue;      // pleoape lăsate: nu se vede destul iris
     const pas = Math.max(1, R / 24 | 0), d = ctx.getImageData(x0, y0, n, n).data, cont = conturOchi(f, o).map((q) => ({ x: q.x * W, y: q.y * H })), v = [];
     for (let y = 0; y < n; y += pas) for (let x = 0; x < n; x += pas) {
       const X = x0 + x, Y = y0 + y, r = Math.hypot(X - c.x, Y - c.y) / R; if (r < 0.48 || r > 0.84 || !inPoli(cont, X, Y)) continue;
@@ -47,54 +50,61 @@ function culoareOchi(src, f, alb, psf) {
 
 // Culoarea hainelor: grupează pixelii de sub bărbie și ia grupul cel mai mare. Contează
 // mijlocul pieptului; marginile, fundalul și ceilalți oameni din poză nu au voie să decidă.
-function culoareHaine(mic, w, h, f, pers, par, ten, alb, altele) {
+function culoareHaine(mic, w, h, f, pers, par, ten, alb, altele, corp) {
+  const o6 = new Float32Array(6), s6 = corp ? corp.W / w : 1;
   const lang = altele.map((g) => { const p1 = g[10], p2 = g[152], l = Math.hypot((p2.x - p1.x) * w, (p2.y - p1.y) * h); return { x: (p1.x + p2.x) / 2 * w, y: (p1.y + p2.y) / 2 * h, l, jx: (p2.x - p1.x) * w / l, jy: (p2.y - p1.y) * h / l, w: Math.hypot((g[454].x - g[234].x) * w, (g[454].y - g[234].y) * h) }; });
-  // cât de aproape e punctul de coloana cuiva: cap, gât, piept
-  const deCorp = (x, y, q) => { const t = ((x - q.x) * q.jx + (y - q.y) * q.jy) / q.l, u = Math.abs(-(x - q.x) * q.jy + (y - q.y) * q.jx) / q.w; return t < -0.8 ? 9 : t < 0.6 ? u * 1.5 : u + 0.1 * t; };
+  // corpul altcuiva: capul și tot ce e sub el. Cine are capul mai jos e în față sau în brațe și acoperă;
+  // cine e mai sus e în spate și nu contează în mijlocul pieptului.
+  const alAltuia = (x, y, u, q) => { const e = Math.abs(x - q.x) / q.w, t = (y - q.y) / q.l; if (t > 0.5 && e < 2 && e < u * 0.9) return true; if (t < -0.9 || e > (t < 0.6 ? 0.75 : 1.4)) return false; return q.y + q.l * 0.5 > b.y - H * 0.35 || u > 0.4; };
   const A = f[10], B = f[152], S = f[234], D = f[454], px = (q) => ({ x: q.x * w, y: q.y * h }), a = px(A), b = px(B), s = px(S), d = px(D);
-  const H = Math.hypot(b.x - a.x, b.y - a.y), jos = { x: (b.x - a.x) / H, y: (b.y - a.y) / H }, lf = Math.hypot(d.x - s.x, d.y - s.y), dr = { x: -jos.y, y: jos.x };
+  const H = Math.hypot(b.x - a.x, b.y - a.y), ax = (b.x - a.x) / H * 0.35, ay = 0.65 + (b.y - a.y) / H * 0.35, al = Math.hypot(ax, ay), jos = { x: ax / al, y: ay / al },   // trunchiul atârnă în jos chiar dacă e capul aplecat
+    lf = Math.hypot(d.x - s.x, d.y - s.y), dr = { x: -jos.y, y: jos.x };
   const dt = mic.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data, din = (m, x, y) => m ? m.data[Math.min(m.height - 1, y / h * m.height | 0) * m.width + Math.min(m.width - 1, x / w * m.width | 0)] / 255 : 0;
   const pt = curat(ten, alb), tl = lab(pt), v = [];
   for (let i = 0; i <= 44; i++) for (let j = -22; j <= 22; j++) {
     const t = 0.42 + i / 44 * 1.3, u = j / 22 * 0.7, x = Math.round(b.x + jos.x * t * H + dr.x * u * lf), y = Math.round(b.y + jos.y * t * H + dr.y * u * lf); if (x < 0 || y < 0 || x >= w || y >= h) continue;
-    const p0 = din(pers, x, y); if (p0 < 0.8 || lang.some((z) => deCorp(x, y, z) < Math.abs(u)) || (din(par, x, y) > 0.35 && !(t > 0.85 && Math.abs(u) < 0.6))) continue;
-    const k = (y * w + x) * 4, q = lab(curat([dt[k] / 255, dt[k + 1] / 255, dt[k + 2] / 255], alb));
-    if (Math.hypot(q.a - tl.a, q.b - tl.b) < 9 && Math.abs(q.L - tl.L) < 22) continue;                       // gât, umeri, brațe
+    const p0 = corp ? (inPunct(corp.V, (x + 0.5) * s6, (y + 0.5) * s6, o6) ? o6[HAINE] : 0) : din(pers, x, y); if (p0 < (corp ? 0.55 : 0.8) || lang.some((z) => alAltuia(x, y, Math.abs(u), z)) || (!corp && din(par, x, y) > 0.35 && !(t > 0.85 && Math.abs(u) < 0.6))) continue;
+    const k = (y * w + x) * 4, lr = curat([dt[k] / 255, dt[k + 1] / 255, dt[k + 2] / 255], alb), q = lab(lr); q.lr = lr;
+    if (!corp && Math.hypot(q.a - tl.a, q.b - tl.b) < 9 && Math.abs(q.L - tl.L) < 22) continue;                       // gât, umeri, brațe
     q.g = p0 * Math.exp(-((u / 0.4) ** 2)); v.push(q);
   }
+  // față în umbră și haine la lumină: aduce expunerea la hainele înseși
+  if (v.length) { const y = v.map((q) => lum(q.lr)).sort((m, n) => m - n)[v.length * 0.9 | 0]; if (y > 0.85) for (const q of v) Object.assign(q, lab(q.lr.map((z) => z * 0.85 / y))); }
   // culori care se găsesc din belșug în fundal, nu și în mijlocul pieptului: au scăpat prin decupare
   const caroi = (q) => `${Math.round(q.L / 12)},${Math.round(q.a / 9)},${Math.round(q.b / 9)}`, fund = new Map(), miez = new Map(); let nf = 0, nm = 0;
-  for (let y = 0; y < h; y += 4) for (let x = 0; x < w; x += 4) if (din(pers, x, y) < 0.05) { const k = (y * w + x) * 4, e = caroi(lab(curat([dt[k] / 255, dt[k + 1] / 255, dt[k + 2] / 255], alb))); fund.set(e, (fund.get(e) || 0) + 1); nf++; }
+  if (!corp) for (let y = 0; y < h; y += 4) for (let x = 0; x < w; x += 4) if (din(pers, x, y) < 0.05) { const k = (y * w + x) * 4, e = caroi(lab(curat([dt[k] / 255, dt[k + 1] / 255, dt[k + 2] / 255], alb))); fund.set(e, (fund.get(e) || 0) + 1); nf++; }
   for (const q of v) if (q.g > 0.6) { const e = caroi(q); miez.set(e, (miez.get(e) || 0) + 1); nm++; }
-  if (nm < 40) return null;
+  if (nm < 40 && !corp) return null;
   for (let i = v.length - 1; i >= 0; i--) { const e = caroi(v[i]); if ((fund.get(e) || 0) / (nf || 1) > 0.03 && (miez.get(e) || 0) / nm < 0.04) v.splice(i, 1); }
-  if (v.length < 160) return null;
+  if (v.length < (corp ? 70 : 160)) return null;
   let c = [v[0], v[v.length >> 1], v[v.length - 1]].map((q) => ({ ...q })), g = [];
   for (let n = 0; n < 10; n++) { g = c.map(() => []); for (const q of v) { let k = 0, m = 1e9; c.forEach((z, i) => { const e = (q.a - z.a) ** 2 + (q.b - z.b) ** 2 + ((q.L - z.L) * 0.6) ** 2; if (e < m) { m = e; k = i; } }); g[k].push(q); } c = c.map((z, i) => g[i].length ? { L: g[i].reduce((s, q) => s + q.L, 0) / g[i].length, a: g[i].reduce((s, q) => s + q.a, 0) / g[i].length, b: g[i].reduce((s, q) => s + q.b, 0) / g[i].length } : z); }
   // ce seamănă cu pielea (braț, mână, decolteu în altă lumină) nu e haină
   const pielos = (q) => { const C = Math.hypot(q.a, q.b), h = (Math.atan2(q.b, q.a) * DEG + 360) % 360; return q.L > 28 && (C > 12 && C < 45 ? h > 18 && h < 88 : C >= 45 && C < 78 && h > 42 && h < 82); };
-  const tot = v.reduce((z, q) => z + q.g, 0), ord = c.map((q, k) => [q, g[k].reduce((z, t) => z + t.g, 0) / tot]).filter(([q, p]) => p > 0.22 && !pielos(q)).sort((a, b) => b[1] - a[1]); if (!ord.length) return null;
+  const tot = v.reduce((z, q) => z + q.g, 0), ord = c.map((q, k) => [q, g[k].reduce((z, t) => z + t.g, 0) / tot]).filter(([q, p]) => p > 0.22 && (corp || !pielos(q))).sort((a, b) => b[1] - a[1]); if (!ord.length) return null;
   const q = ord[0][0], C = Math.hypot(q.a, q.b), hu = (Math.atan2(q.b, q.a) * DEG + 360) % 360;
-  return { L: q.L, C, h: hu, neutru: C < 11, nume: numeCuloare(q.L, C, hu) };
+  return { L: q.L, C, h: hu, neutru: C < pragNeutru(q.L, hu), nume: numeCuloare(q.L, C, hu) };
 }
+const pragNeutru = (L, h) => { const um = h > 225 && h < 295; return L < 32 ? 11 + (32 - L) * 0.6 + (um ? 4 : 0) : L > 68 ? (um ? 25 : 16) : 11; };                 // la umbră, albul și negrul bat în albastru
 export function numeCuloare(L, C, h) {
-  if (C < 11) return L < 24 ? 'negru' : L > 77 ? 'alb' : 'gri';
+  // aproape negru și aproape alb prind ușor nuanța luminii din jur
+  if (C < pragNeutru(L, h)) return L < 30 ? 'negru' : L > 77 ? 'alb' : 'gri';
   if (h < 25 || h >= 345) return L > 56 || (L > 46 && C < 42) ? 'roz' : L < 30 ? 'vișiniu' : 'roșu';
   if (h < 48) return L > 72 ? 'piersică' : C > 42 ? 'roșu' : L < 42 ? 'maro' : 'cărămiziu';
   if (h < 72) return L < 48 ? 'maro' : C < 30 ? 'bej' : 'portocaliu';
-  if (h < 108) return L < 50 ? 'măsliniu' : C < 26 ? 'bej' : 'galben';
+  if (h < 108) return L < 50 ? (C < 30 ? 'maro' : 'măsliniu') : C < 40 ? 'bej' : 'galben';
   if (h < 168) return 'verde';
   if (h < 222) return 'turcoaz';
   if (h < 295) return L < 30 ? 'bleumarin' : 'albastru';
   return L > 66 ? 'lila' : 'mov';
 }
 
-export function analizeaza({ src, mic, w, h, f, inf, pers, par, altele = [] }) {
+export function analizeaza({ src, mic, w, h, f, inf, pers, par, altele = [], corp = null }) {
   const t = lab(curat(inf.ten, inf.alb)), ita = Math.atan2(t.L - 50, Math.max(1, t.b)) * DEG;
   const adanc = ita > 38 ? 0 : ita > 20 ? 1 : ita > -8 ? 2 : 3, ton = t.h > 63 ? 'cald' : t.h < 50 ? 'rece' : 'neutru';
   let p = null;
   if (par?.gasit) { const q = lab(curat(par.cul, inf.alb)); p = q.L < 17 ? 'negru' : q.L > 62 && q.C < 13 ? 'grizonat' : q.L > 48 ? 'blond' : q.C > 24 && q.h < 58 ? 'roșcat' : q.L < 34 ? 'șaten închis' : 'șaten'; }
-  return { ochi: culoareOchi(src, f, inf.alb, inf.psf * src.width / w), adanc, ton, par: p, haine: pers ? culoareHaine(mic, w, h, f, pers, par, inf.ten, inf.alb, altele) : null, lumina: !!inf.alb };
+  return { ochi: culoareOchi(src, f, inf.foaie || inf.alb, inf.psf * src.width / w), adanc, ton, par: p, haine: pers || corp ? culoareHaine(mic, w, h, f, pers, par, inf.ten, inf.foaie || inf.alb, altele, corp) : null, lumina: !!inf.alb };
 }
 
 // ton: c cald, r rece, n neutru; t = cât de puternic; ad = pentru ce adâncimi de ten

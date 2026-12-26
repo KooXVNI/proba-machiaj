@@ -1,4 +1,4 @@
-import { LAT0, punct3 } from './fete.js?v=11';
+import { LAT0, punct3 } from './fete.js?v=12';
 // Formele de machiaj, desenate din punctele feței (478 de puncte).
 // Fiecare funcție desenează alb pe negru; marginile difuze se fac apoi în motor.
 
