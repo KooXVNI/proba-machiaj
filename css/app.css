@@ -44,7 +44,7 @@ h1{font-size:34px;line-height:1.1;font-weight:650;letter-spacing:-.02em;text-wra
 .fete{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .inel{position:absolute;border-radius:50%;border:2px dashed #fff;box-shadow:0 0 0 1px #0006,inset 0 0 0 1px #0004;pointer-events:auto;touch-action:manipulation}
 .inel[aria-pressed=true]{border:3px solid #fff}.inel.stins{pointer-events:none;opacity:.35}
-.inel span{position:absolute;right:8%;bottom:6%;width:28px;height:28px;border-radius:50%;background:#000b;border:2px solid #fff;display:grid;place-items:center;font-size:15px;font-weight:700;line-height:1}
+.inel span{position:absolute;left:50%;bottom:-13px;margin-left:-13px;width:26px;height:26px;border-radius:50%;background:#000b;border:2px solid #fff;display:grid;place-items:center;font-size:15px;font-weight:700;line-height:1}
 .inel[aria-pressed=true] span{background:#fff;color:#1a1a1a}
 .linii{position:absolute;inset:0}.linii polyline{fill:none;stroke:#fff;stroke-width:1.5;opacity:.85;filter:drop-shadow(0 0 1.5px #000)}
 .prins{position:absolute;width:0;height:0;pointer-events:auto;touch-action:none;cursor:grab}

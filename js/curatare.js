@@ -30,10 +30,10 @@ const FS = {
   void main(){ ivec2 p = ivec2(gl_FragCoord.xy); vec3 c = ia(uT,p).rgb, s = vec3(0.), w = vec3(0.);
     if(uPas<4){ vec3 z = vec3(0.); for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++) z += ia(uT,p+ivec2(x,y)*uPas).rgb*((x==0?2.:1.)*(y==0?2.:1.)/16.); c = mix(c,z,.75); }   // un punct rătăcit nu se mai apără singur
     float h[3] = float[3](.375,.25,.0625);
-    float f = fl(c.r); vec3 q = 1./(2.*pow(uS*f*vec3(4.5,6.,6.)+vec3(.012,.008,.008), vec3(2.)));
+    float f = fl(c.r); vec3 q = 1./(2.*pow(uS*f*vec3(3.6,3.2,3.2)+vec3(.010,.006,.006), vec3(2.)));
     for(int y=-2;y<=2;y++) for(int x=-2;x<=2;x++){ vec3 e = ia(uT, p+ivec2(x,y)*uPas).rgb, d = e-c; float k = h[abs(x)]*h[abs(y)];
       float gy = d.r*d.r*q.r, gc = d.g*d.g*q.g + d.b*d.b*q.b; vec3 g = k*exp(-vec3(gy+gc*.35, gc+gy*.25, gc+gy*.25)); s += e*g; w += g; }
-    o = vec4(s/w,1.); }`,
+    vec3 z0 = ia(uT,p).rgb; o = vec4((s+z0*1e-4)/(w+1e-4),1.); }`,
   // detaliul nivelului = diferența; rămâne doar ce trece de zgomotul măsurat
   aduna: CAP + `uniform sampler2D uA,uB,uAcc; uniform vec3 uS,uK; uniform vec4 uL; uniform int uPas;
   float fl(float y){ float x = clamp(y,0.,1.)*4.-.5; return x<0.?uL.x : x<1.?mix(uL.x,uL.y,x) : x<2.?mix(uL.y,uL.z,x-1.) : x<3.?mix(uL.z,uL.w,x-2.) : uL.w; }
@@ -81,12 +81,15 @@ export function masoara(src) {
   const cuant = (a, q) => { const b = Float32Array.from(a).sort(); return b[Math.min(b.length - 1, (b.length * q) | 0)]; };
   // dalele cele mai netede arată zgomotul; celelalte conțin și detalii adevărate
   const sig = Array.from({ length: NIV }, (_, n) => [0, 1, 2].map((q) => cuant(dale.map((d) => d.sg[n][q]), 0.3)));
+  // zgomotul adevărat scade de la un nivel la altul; ce trece de limită e desenul pozei, nu zgomot
+  const lim = [[9, 1.1, 0.55, 0.45, 0.4], [9, 2.4, 1.15, 0.5, 0.35]];
+  for (let n = 1; n < NIV; n++) for (const q of [0, 1, 2]) sig[n][q] = Math.min(sig[n][q], sig[n - 1][q] * lim[q ? 1 : 0][n]);
   const tot = (d) => d.sg[0][0] + d.sg[1][0], g = Math.max(1e-5, cuant(dale.map(tot), 0.3));
   let lumi = [0, 1, 2, 3].map((k) => { const a = dale.filter((d) => Math.min(3, (d.my * 4) | 0) === k).map(tot); return a.length >= 2 ? Math.min(2.2, Math.max(0.5, cuant(a, 0.3) / g)) : 0; });
   lumi = lumi.map((v, k) => v || lumi.map((x, i) => [Math.abs(i - k), x]).filter((x) => x[1]).sort((a, b) => a[0] - b[0])[0]?.[1] || 1);
   const faza = (b) => { const m = [...b], v = Math.max(...m), i = m.indexOf(v), r = m.filter((_, k) => k !== i), med = r.reduce((s, x) => s + x, 0) / 7; return { i, r: v / Math.max(1e-6, med) }; };
-  const fx = faza(bx), fy = faza(by), r = Math.min(fx.r, fy.r), bloc = r > 1.12 ? Math.min(0.07, 0.02 + (r - 1.12) * 0.06) : 0;
-  if (bloc) for (const n of [1, 2, 3, 4]) for (const q of [1, 2]) sig[n][q] = Math.max(sig[n][q], bloc * 0.11);   // pete de culoare lăsate de compresie
+  const fx = faza(bx), fy = faza(by), r = Math.min(fx.r, fy.r), bloc = r > 1.3 ? Math.min(0.06, 0.012 + (r - 1.3) * 0.05) : 0;
+  if (bloc) for (const n of [1, 2, 3]) for (const q of [1, 2]) sig[n][q] = Math.max(sig[n][q], bloc * 0.07);   // pete de culoare lăsate de compresie
   return { sig, lum: lumi, zgomot: Math.hypot(sig[0][0], sig[1][0], sig[2][0]), culoare: Math.hypot(sig[1][1], sig[2][1], sig[3][1], sig[1][2], sig[2][2], sig[3][2]), bloc, faza: [fx.i, fy.i], raport: r };
 }
 
@@ -108,7 +111,7 @@ export async function curata(src, m) {
     let i = 0; for (const n in t) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t[n]); gl.uniform1i(gl.getUniformLocation(p, n), i++); }
     for (const n in u) { const l = gl.getUniformLocation(p, n), [f, v] = u[n]; gl['uniform' + f](l, v); } gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
-  const K = [2.6, 2.3, 2.0, 1.6, 1.2], KC = [5, 5, 4.5, 4, 3];
+  const K = [2.4, 2.0, 1.5, 1.0, 0.8], KC = [3.6, 3.2, 2.6, 1.8, 1.2];
   try {
     for (let y = 0; y < H; y += DALA) for (let x = 0; x < W; x += DALA) {
       const x0 = Math.max(0, x - MARG), y0 = Math.max(0, y - MARG), x1 = Math.min(W, x + DALA + MARG), y1 = Math.min(H, y + DALA + MARG), w = x1 - x0, h = y1 - y0;
@@ -134,7 +137,7 @@ export async function curata(src, m) {
 
 // Ce valori să pună „Repară automat”, după ce a măsurat
 export function propune(m) {
-  const z = m.zgomot, tare = Math.min(1, Math.max(0, (z - 0.004) / 0.018)), col = Math.min(1, Math.max(0, (m.culoare - 0.004) / 0.012)), b = m.bloc > 0 ? 0.5 : 0, t = Math.max(tare, col * 0.8, b);
-  if (t < 0.12) return null;
-  return { curat: Math.round(72 + 16 * t), clar: Math.round(20 + 12 * t), graunte: Math.round(26 + 16 * t) };
+  const t = Math.min(1, Math.max(0, (m.zgomot - 0.007) / 0.022, 0.8 * (m.culoare - 0.005) / 0.012, m.bloc > 0 ? 0.25 + m.bloc * 5 : 0));
+  if (t < 0.12) return null;                                    // poza bună rămâne cum e
+  return { curat: Math.round(55 + 33 * t), clar: Math.round(10 + 14 * t), graunte: Math.round(6 + 30 * t) };
 }

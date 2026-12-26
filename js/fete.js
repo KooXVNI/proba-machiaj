@@ -1,5 +1,5 @@
 // Așezarea manuală a unei fețe: câteva puncte trase de utilizator îndoaie restul după ele.
-import { MODEL } from './model.js?v=5';
+import { MODEL } from './model.js?v=6';
 
 const mij = (f, l) => ({ x: l.reduce((s, i) => s + f[i].x, 0) / l.length, y: l.reduce((s, i) => s + f[i].y, 0) / l.length });
 
