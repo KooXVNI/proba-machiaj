@@ -372,5 +372,5 @@ $('ecran').addEventListener('webglcontextlost', (e) => { e.preventDefault(); anu
 const G = ['#c98476', '#c2182f', '#e3c1a5', '#a86f55', '#4a4348', '#e98f8c', '#ffe6c4', '#6f7d5a', '#c79a4b', '#5c7f95', '#7a1530', '#d9a67f'];
 G.forEach((c, i) => $('godeuri').append(el('i', { c, cls: i === 1 || i === 6 || i === 8 ? 'lat' : '' })));
 paleta();
-pregatesteFata().catch((e) => { console.error(e); $('stare').textContent = 'Detectarea feței nu s-a încărcat. Verifică internetul și reîncarcă pagina.'; });
+pregatesteFata().catch((e) => { console.error(e); $('stare').textContent = e.message === 'fara-webgl' ? 'Browserul ăsta nu are accelerare grafică. Deschide pagina în Chrome, pe telefon.' : 'Detectarea feței nu s-a încărcat. Verifică internetul și reîncarcă pagina.'; });
 if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});

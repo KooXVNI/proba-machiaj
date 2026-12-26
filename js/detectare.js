@@ -8,6 +8,9 @@ const baza = new URL('../vendor/', import.meta.url).href;
 let fm = null, fmGata = null, rezF = null;
 export function pregatesteFata() {
   return fmGata ??= (async () => {
+    const proba = document.createElement('canvas').getContext('webgl2');
+    if (!proba) throw new Error('fara-webgl');
+    proba.getExtension('WEBGL_lose_context')?.loseContext();
     await incarca(baza + 'face_mesh/face_mesh.js');
     fm = new window.FaceMesh({ locateFile: (f) => baza + 'face_mesh/' + f });
     fm.setOptions({ maxNumFaces: 4, refineLandmarks: true, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
