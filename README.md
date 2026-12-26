@@ -1,0 +1,35 @@
+# Probă de machiaj
+
+Aplicație web în care încerci machiajul pe o poză. Totul se reglează din slidere, iar poza nu părăsește telefonul.
+
+**Deschide aplicația:** https://kooxvni.github.io/proba-machiaj/
+
+## Ce face
+
+- **Machiaj:** fond de ten și anticearcăn, contur, iluminator, blush, fard, tuș, gene, sprâncene, ruj cu creion și luciu.
+- **Culori:** lentile și vopsea de păr.
+- **Poză:** fundal estompat sau colorat, lumină, contrast, umbre, căldură, saturație, rotire.
+- **Corecturi manuale:** pensulă și radieră pentru fiecare produs, mărire cu două degete, anulare și refacere.
+- **Look-uri:** cinci puncte de pornire, plus look-urile tale, păstrate pe telefon.
+- **Înainte și după:** o linie pe care o tragi peste poză.
+- **Cameră cu ghid:** spune dacă ești prea aproape, dacă lumina vine dintr-o parte sau dacă telefonul e înclinat.
+- **Mai multe fețe:** până la patru, fiecare pornită sau oprită separat.
+
+Aplicația schimbă doar culoarea și lumina. Forma feței și a corpului rămâne cea din poză.
+
+## Pe telefon
+
+În Chrome, meniul ⋮ → „Adaugă pe ecranul principal”. După prima deschidere merge și fără internet.
+
+## Rulare locală
+
+```
+python3 -m http.server 8000
+```
+
+Apoi `http://localhost:8000`.
+
+## Componente
+
+- MediaPipe Face Mesh și Selfie Segmentation, Google, licență Apache 2.0 (`vendor/LICENSE-mediapipe.txt`)
+- Hanken Grotesk, licență SIL OFL (`fonts/LICENSE-OFL.txt`)

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' blob: data:; worker-src 'self' blob:; form-action 'none'; base-uri 'self'">
+<title>Probă de machiaj</title>
+<meta name="description" content="Încerci machiajul pe poza ta, din slidere. Poza rămâne pe telefon.">
+<meta name="theme-color" content="#1d1d1d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<main id="start">
+  <div class="godeuri" id="godeuri" aria-hidden="true"></div>
+  <div class="intro">
+    <h1>Probă de machiaj</h1>
+    <p>Pune o poză, alege culorile și reglează totul din slidere.</p>
+    <div class="butoane">
+      <button class="plin" id="bAlege">Alege o poză</button>
+      <button class="gol" id="bCamera">Fă o poză</button>
+    </div>
+    <p class="mic">Poza se prelucrează pe telefonul tău și nu e trimisă nicăieri.</p>
+    <p class="mic" id="stare" role="status"></p>
+  </div>
+  <input type="file" id="fisier" accept="image/*" hidden>
+</main>
+
+<main id="editor" hidden>
+  <header class="bara">
+    <button class="ic" id="bNoua" aria-label="Altă poză"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <span class="spatiu"></span>
+    <button class="ic" id="bInapoi" aria-label="Anulează ultima schimbare" disabled><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 0 1 0 12" transform="translate(0 -3)"/></svg></button>
+    <button class="ic" id="bInainte" aria-label="Refă schimbarea" disabled><svg viewBox="0 0 24 24"><path d="M15 7l5 5-5 5M20 12H10a6 6 0 0 0 0 12" transform="translate(0 -3)"/></svg></button>
+    <button class="ic" id="bCompara" aria-label="Înainte și după" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3v18M4 6h5v12H4M20 6h-5v12h5"/></svg></button>
+    <button class="plin mic-b" id="bSalveaza">Salvează</button>
+  </header>
+  <section class="scena" id="scena">
+    <div class="foaie" id="foaie"><canvas id="ecran"></canvas></div>
+    <div class="maner" id="maner" hidden role="slider" tabindex="0" aria-label="Limita dintre înainte și după" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><i></i><span class="et st">Înainte</span><span class="et dr">După</span></div>
+    <div class="cerc" id="cerc" hidden></div>
+    <div class="fete" id="fete" hidden></div>
+    <div class="anunt" id="anunt" role="status" hidden></div>
+  </section>
+  <section class="panou" id="panou" aria-live="off"></section>
+  <nav class="paleta" id="paleta" aria-label="Unelte de machiaj"></nav>
+</main>
+
+<main id="camera" hidden>
+  <video id="video" playsinline muted autoplay></video>
+  <svg class="reper" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><ellipse cx="50" cy="47" rx="24" ry="33"/></svg>
+  <div class="ghid" id="ghid" role="status">Se pregătește camera…</div>
+  <div class="cbara">
+    <button class="ic" id="cInchide" aria-label="Închide camera"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button class="declansator" id="cPoza" aria-label="Fă poza" disabled></button>
+    <button class="ic" id="cSchimba" aria-label="Schimbă camera"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 13.6-5.7L20 8.500M20 4v4.500h-4.500M20 12a8 8 0 0 1-13.600 5.700L4 15.500M4 20v-4.500h4.500"/></svg></button>
+  </div>
+</main>
+
+<dialog id="dSalvare">
+  <h2>Poza e gata</h2>
+  <img id="dImg" alt="Poza cu machiaj">
+  <p class="mic" id="dInfo"></p>
+  <div class="butoane">
+    <a class="plin" id="dDescarca" download>Descarcă</a>
+    <button class="gol" id="dTrimite">Trimite</button>
+    <button class="text" id="dInchide">Înapoi la editare</button>
+  </div>
+</dialog>
+<dialog id="dLook">
+  <form method="dialog">
+    <h2>Păstrează look-ul</h2>
+    <label for="lNume">Nume</label>
+    <input id="lNume" maxlength="24" autocomplete="off">
+    <div class="butoane"><button class="plin" value="da">Păstrează</button><button class="text" value="nu" formnovalidate>Renunță</button></div>
+  </form>
+</dialog>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
