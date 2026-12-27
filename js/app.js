@@ -1,14 +1,14 @@
-import { Motor, hexRgb } from './motor.js?v=14';
-import { DESEN, piele, faraOchi, OCHI } from './masti.js?v=14';
-import { UNELTE, UNEALTA, LOOKURI, valoriPornire } from './unelte.js?v=14';
-import { pregatesteFata, gasesteFete, decupeaza, cautaIn, cutieFata } from './detectare.js?v=14';
-import { vedeCorp, hartiFata, eFata, decupeazaOameni } from './corp.js?v=14';
-import { inFataBuzelor } from './buze.js?v=14';
-import { gasestePar, unesteParul } from './par.js?v=14';
-import { masoara, curata, propune } from './curatare.js?v=14';
-import { fataMedie, indoaie, locuri, PRINSE, pozitie, LAT0 } from './fete.js?v=14';
-import { analizeaza, compune } from './surpriza.js?v=14';
-import { deschideCamera } from './camera.js?v=14';
+import { Motor, hexRgb } from './motor.js?v=15';
+import { DESEN, piele, faraOchi, OCHI } from './masti.js?v=15';
+import { UNELTE, UNEALTA, LOOKURI, valoriPornire } from './unelte.js?v=15';
+import { pregatesteFata, gasesteFete, decupeaza, cautaIn, cutieFata } from './detectare.js?v=15';
+import { vedeCorp, hartiFata, eFata, decupeazaOameni } from './corp.js?v=15';
+import { inFataBuzelor } from './buze.js?v=15';
+import { gasestePar, unesteParul } from './par.js?v=15';
+import { masoara, curata, propune } from './curatare.js?v=15';
+import { fataMedie, indoaie, locuri, PRINSE, pozitie, LAT0 } from './fete.js?v=15';
+import { analizeaza, compune } from './surpriza.js?v=15';
+import { deschideCamera } from './camera.js?v=15';
 
 const $ = (i) => document.getElementById(i);
 const el = (tag, atr = {}, ...copii) => { const e = document.createElement(tag); for (const k in atr) { if (k === 'cls') e.className = atr[k]; else if (k.startsWith('on')) e[k] = atr[k]; else if (k === 'c') e.style.setProperty('--c', atr[k]); else if (atr[k] !== undefined) e.setAttribute(k, atr[k]); } e.append(...copii); return e; };
@@ -149,9 +149,9 @@ function mastiFata(m, f, o, ids, cache) {
   const pl = m.tex['piele' + S], fo = m.tex['m_faraOchi' + S], zo = m.tex['zona' + S], li = m.tex['pl' + S] || null, lb = m.tex['pb' + S] || null;
   for (const id of ['ten', 'contur', 'iluminator', 'blush', 'fard', 'tus', 'gene', 'sprancene', 'buze', 'lentile']) {
     if (!ids.has(id)) continue;
-    const v = V1[id], pn = pensulaT(m, id + S, m.mW, m.mH, cache), moale = id === 'gene' ? Math.max(psf * 0.75, lat * 0.0013) : Math.hypot(psf * 0.8, lat * MOALE[id] * (0.08 + 0.92 * v.fin / 100));
+    const v = V1[id], pn = pensulaT(m, id + S, m.mW, m.mH, cache), moale = id === 'gene' ? Math.max(psf * 0.72, lat * 0.0010) : Math.hypot(psf * 0.8, lat * MOALE[id] * (0.08 + 0.92 * v.fin / 100));
     if (id === 'gene') inf.moaleGene = moale / lat;
-    m.masca(id + S, cu(DESEN[id], v), moale, { clip: { ten: pl, contur: pl, iluminator: pl, blush: pl, fard: zo, buze: lb }[id] || li, pensula: pn, tarie: id === 'gene' ? -Math.min(6, 3.8 * Math.max(1, moale / (lat * 0.0016)) ** 0.6) : id === 'tus' ? 1.45 : 1 });
+    m.masca(id + S, cu(DESEN[id], v), moale, { clip: { ten: pl, contur: pl, iluminator: pl, blush: pl, fard: zo, buze: lb }[id] || li, pensula: pn, tarie: id === 'gene' ? -Math.min(4.8, 3.3 * Math.max(1, moale / (lat * 0.0024)) ** 0.5) : id === 'tus' ? 1.45 : 1 });
     if (id === 'ten') m.masca('cearcan' + S, cu(DESEN.cearcan), lat * 0.022, { clip: fo, pensula: pn, adauga: 0 });
     if (id === 'fard') m.masca('pliu' + S, cu(DESEN.pliu, v), lat * MOALE.fard * (0.15 + 0.6 * v.fin / 100), { clip: zo, pensula: pn, adauga: 0 });
     if (id === 'buze') {
@@ -167,13 +167,14 @@ function mastiFata(m, f, o, ids, cache) {
 // Culoarea luminii se vede și în ten: o față galbenă sub bec cere un ruj la fel de încălzit.
 const TEN0 = [0.66, 0.375, 0.28];                                                    // ten obișnuit la lumină neutră, valori liniare
 function masoaraLumina(f, ten) {
-  const alb = [], tot = [];
+  const alb = [], tonuri = [];                                         // tonuri: cel mai închis ton de la fiecare ochi; un reflex în ochelari îl strică doar la unul
   for (const [a, b, j, s] of [[33, 133, 145, 159], [263, 362, 374, 386]]) {
     const x0 = Math.min(f[a].x, f[b].x) * P.w | 0, x1 = Math.max(f[a].x, f[b].x) * P.w | 0, y0 = f[s].y * P.h | 0, y1 = f[j].y * P.h | 0; if (x1 - x0 < 4 || y1 - y0 < 2 || x0 < 0 || y0 < 0 || x1 >= P.w || y1 >= P.h) continue;
-    const d = P.date.getImageData(x0, y0, x1 - x0, y1 - y0).data;
+    const d = P.date.getImageData(x0, y0, x1 - x0, y1 - y0).data, tot = [];
     for (let i = 0; i < d.length; i += 4) { const c = [d[i] / 255, d[i + 1] / 255, d[i + 2] / 255], l = lum(c), sat = (Math.max(...c) - Math.min(...c)) / Math.max(0.05, ...c); tot.push(l); if (sat < 0.35) alb.push([l, c]); }
+    tot.sort((a, b) => a - b); tonuri.push(linie(tot[tot.length * 0.03 | 0]));
   }
-  tot.sort((a, b) => a - b); const negru = tot.length ? Math.min(0.05, linie(tot[tot.length * 0.03 | 0])) : 0.004;
+  const negru = tonuri.length ? Math.min(...tonuri, 0.05) : 0.004;
   alb.sort((a, b) => b[0] - a[0]); const q = alb.slice(alb.length * 0.05 | 0, alb.length * 0.3 | 0);
   const m = q.length < 12 ? null : [0, 1, 2].map((i) => q.reduce((s, x) => s + x[1][i], 0) / q.length), l = m ? lum(m) : lum(ten) * 1.08;
   const nuanta = (v) => { const y = lum(v) || 1; return v.map((x) => Math.max(0.05, x / y)); }, pi = nuanta(ten.map((x, i) => linie(x) / TEN0[i])), oc = m ? nuanta(m.map(linie)) : null;

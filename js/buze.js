@@ -1,9 +1,9 @@
 // Ce stă în fața buzelor: deget, mână, pahar. Pornește de la ce crede rețeaua, învață din
 // poză nuanța buzelor și a pielii care le acoperă, apoi hotărăște fiecare pixel în parte.
-import { inPunct, priveste } from './corp.js?v=14';
-import { PAR, PIELE, HAINE, ALTELE } from './parti.js?v=14';
-import { BUZE_EXT, BUZE_INT } from './masti.js?v=14';
-import { indreaptaGura } from './oglinda.js?v=14';
+import { inPunct, priveste } from './corp.js?v=15';
+import { PAR, PIELE, HAINE, ALTELE } from './parti.js?v=15';
+import { BUZE_EXT, BUZE_INT } from './masti.js?v=15';
+import { indreaptaGura } from './oglinda.js?v=15';
 
 const N = 200, P = { net: 1.1, col: 0.65, cap: 2, leg: 1.6, sig: 15, pasi: 10, sigBuze: 0.45, sigMana: 0.53, minim: 0.045 };
 const lin = (x) => (x / 255) ** 2.2 + 0.004, logit = (p) => { const q = Math.min(0.999, Math.max(0.001, p)); return Math.log(q / (1 - q)); }, sig = (x) => 1 / (1 + Math.exp(-x));

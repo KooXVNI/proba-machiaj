@@ -99,6 +99,9 @@ const FS = {
       float peste = ln<.12 ? smoothstep(ln*.9, ln*1.5+.004, l) : 1.;       // un tuș închis nu deschide niciodată ce e sub el (păr, fundal)
       float sticla = max(0., C.b - max(C.r, C.g)*1.12);                      // reflexia ochelarilor stă peste gene, nu sub ele
       n = min(n + sticla*vec3(.27,.34,.7), max(C, n));
+      // lumina din jur se scurge puțin peste ele, iar grăuntele pozei continuă și pe machiaj
+      n = mix(n, lum(n)*clamp(C/max(l,.003),.45,1.8), .55); n += C*.035; vec2 px = 1./uDim; vec3 g = s - .25*(texture(uSrc,v+vec2(px.x,0.)).rgb+texture(uSrc,v-vec2(px.x,0.)).rgb+texture(uSrc,v+vec2(0.,px.y)).rgb+texture(uSrc,v-vec2(0.,px.y)).rgb);
+      n = lin(max(pow(max(n,0.),vec3(1./2.2)) + clamp(g,-.08,.08)*.75, 0.));
       t = mix(C, n, m*uK*peste);
     } else if(uMod==6){     // sprâncene: colorează firele, abia atinge pielea dintre ele
       float fir = 1.-smoothstep(.35,.85,r); vec3 pe = C*pow(clamp(R,vec3(.08),vec3(1.)), vec3(m*uK*.5));

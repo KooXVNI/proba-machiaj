@@ -1,4 +1,4 @@
-import { precizie } from './motor.js?v=14';
+import { precizie } from './motor.js?v=15';
 // Repararea pozelor făcute în lumină slabă sau comprimate prea tare.
 // Imaginea e desfăcută pe 5 niveluri de detaliu. La fiecare nivel se măsoară cât e
 // zgomot și se scoate doar atât; marginile adevărate depășesc pragul și rămân.

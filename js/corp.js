@@ -1,6 +1,6 @@
 // Ce e în poză în jurul fiecărei fețe: piele, păr, haine, ochelari, fundal. Rețeaua din
 // parti.js se uită o dată de aproape, pentru margini, și o dată mai larg, pentru umeri și haine.
-import { incarcaParti, imparte, FUNDAL, PAR, PIELE, FATA, HAINE, ALTELE, N } from './parti.js?v=14';
+import { incarcaParti, imparte, FUNDAL, PAR, PIELE, FATA, HAINE, ALTELE, N } from './parti.js?v=15';
 
 const stiute = new WeakMap(), lin01 = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 let rand = Promise.resolve();                                                                   // o singură rulare la un moment dat
