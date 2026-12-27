@@ -1,14 +1,14 @@
-import { Motor, hexRgb } from './motor.js?v=13';
-import { DESEN, piele, faraOchi, OCHI } from './masti.js?v=13';
-import { UNELTE, UNEALTA, LOOKURI, valoriPornire } from './unelte.js?v=13';
-import { pregatesteFata, gasesteFete, decupeaza, cautaIn, cutieFata } from './detectare.js?v=13';
-import { vedeCorp, hartiFata, eFata, decupeazaOameni } from './corp.js?v=13';
-import { inFataBuzelor } from './buze.js?v=13';
-import { gasestePar, unesteParul } from './par.js?v=13';
-import { masoara, curata, propune } from './curatare.js?v=13';
-import { fataMedie, indoaie, locuri, PRINSE, pozitie, LAT0 } from './fete.js?v=13';
-import { analizeaza, compune } from './surpriza.js?v=13';
-import { deschideCamera } from './camera.js?v=13';
+import { Motor, hexRgb } from './motor.js?v=14';
+import { DESEN, piele, faraOchi, OCHI } from './masti.js?v=14';
+import { UNELTE, UNEALTA, LOOKURI, valoriPornire } from './unelte.js?v=14';
+import { pregatesteFata, gasesteFete, decupeaza, cautaIn, cutieFata } from './detectare.js?v=14';
+import { vedeCorp, hartiFata, eFata, decupeazaOameni } from './corp.js?v=14';
+import { inFataBuzelor } from './buze.js?v=14';
+import { gasestePar, unesteParul } from './par.js?v=14';
+import { masoara, curata, propune } from './curatare.js?v=14';
+import { fataMedie, indoaie, locuri, PRINSE, pozitie, LAT0 } from './fete.js?v=14';
+import { analizeaza, compune } from './surpriza.js?v=14';
+import { deschideCamera } from './camera.js?v=14';
 
 const $ = (i) => document.getElementById(i);
 const el = (tag, atr = {}, ...copii) => { const e = document.createElement(tag); for (const k in atr) { if (k === 'cls') e.className = atr[k]; else if (k.startsWith('on')) e[k] = atr[k]; else if (k === 'c') e.style.setProperty('--c', atr[k]); else if (atr[k] !== undefined) e.setAttribute(k, atr[k]); } e.append(...copii); return e; };
@@ -345,11 +345,18 @@ function mostre(u, cheie, lista) {
   r.append(el('span', { cls: 'mostra alta', 'aria-pressed': alta }, i)); return r;
 }
 
+// Intensitatea de la Look-uri înmulțește fiecare produs. Sliderele lui arată cât se vede de fapt, iar când
+// miști unul, înmulțirea se topește în toate: poza nu se schimbă, dar 100 înseamnă iar 100.
+const CU_TOTUL = { ten: ['intens', 'nuanta', 'cearcan'], contur: ['intens'], iluminator: ['intens'], blush: ['intens'], fard: ['intens', 'pliu'], tus: ['intens'], gene: ['intens'], sprancene: ['intens'], buze: ['intens', 'creion', 'luciu'], lentile: ['intens'] };
+const catSeVede = (x, tot) => { const k = (x / 100) ** 1.3, t = tot / 100; return Math.round(100 * Math.min(1, t <= 1 ? k * t : 1 - (1 - k) ** t) ** (1 / 1.3)); };
+function topeste(st) { if (st.general.tot === 100) return st; for (const t in CU_TOTUL) for (const k of CU_TOTUL[t]) if (st[t]) st[t][k] = catSeVede(st[t][k], st.general.tot); st.general.tot = 100; return st; }
+function topesteTot() { if (!P || (V.general.tot === 100 && alesi().every((o) => o.stil.general.tot === 100))) return; sincron(); for (const o of alesi()) topeste(o.stil); topeste(V); vechi = doarMach(V); }
+
 function slider(u, c) {
   const v = V[u.id], id = `s-${u.id}-${c.cheie}`, o = el('output', { for: id }), i = el('input', { type: 'range', id, min: c.min, max: c.max, step: 1 });
   const pune = () => { const x = +i.value, a = (x - c.min) / (c.max - c.min) * 100, z = (0 - c.min) / (c.max - c.min) * 100, st = Math.min(a, z), l = Math.abs(a - z); i.style.setProperty('--l', l + '%'); i.style.setProperty('--a', l >= 100 ? '0' : st / (100 - l) * 100 + '%'); o.value = x; };
-  i.value = v[c.cheie]; pune();
-  i.oninput = () => { v[c.cheie] = +i.value; pune(); if (c.tip === 'm') murdar.add(u.id); if (c.tip === 'f') murdar.add('raza'); if (c.tip === 'b') { murdar.add('baza'); if (c.cheie === 'curat') nevoie(); } if (u.id === 'par') nevoie(); arata(); };
+  i.value = CU_TOTUL[u.id]?.includes(c.cheie) ? catSeVede(v[c.cheie], V.general.tot) : v[c.cheie]; pune();
+  i.oninput = () => { if (CU_TOTUL[u.id]) topesteTot(); v[c.cheie] = +i.value; pune(); if (c.tip === 'm') murdar.add(u.id); if (c.tip === 'f') murdar.add('raza'); if (c.tip === 'b') { murdar.add('baza'); if (c.cheie === 'curat') nevoie(); } if (u.id === 'par') nevoie(); arata(); };
   i.onchange = () => { if (c.tip === 'b') { dupaBaza(); arata(); } memoreaza(); paleta(); };
   return el('div', { cls: 'rand' }, el('label', { for: id }, c.nume), i, o);
 }
@@ -658,7 +665,7 @@ $('bSalveaza').onclick = async () => {
 };
 $('dInchide').onclick = () => $('dSalvare').close();
 $('dLook').addEventListener('close', () => {
-  if ($('dLook').returnValue !== 'da') return; const v = copie(V); delete v.poza; delete v.fundal; delete v.general; delete v.repara;
+  if ($('dLook').returnValue !== 'da') return; const v = topeste(copie(V)); delete v.poza; delete v.fundal; delete v.general; delete v.repara;
   const ok = pastreazaLook([...aleMele(), { nume: $('lNume').value.trim() || 'Look', v }]); anunta(ok ? 'Look păstrat pe telefon' : 'Browserul nu permite păstrarea look-urilor'); panou();
 });
 

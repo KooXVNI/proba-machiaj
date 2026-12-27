@@ -1,4 +1,4 @@
-import { LAT0, punct3 } from './fete.js?v=13';
+import { LAT0, punct3 } from './fete.js?v=14';
 // Formele de machiaj, desenate din punctele feței (478 de puncte).
 // Fiecare funcție desenează alb pe negru; marginile difuze se fac apoi în motor.
 
@@ -213,8 +213,16 @@ export const DESEN = {
     const w = latimeFata(f), L = (0.02 + 0.06 * s.lungime / 100), mg = f.moaleGene || 0.0013;
     // într-o poză neclară, fire mai rare: altfel se lipesc într-o bandă neagră
     const n = Math.round(Math.min(20 + 34 * s.desime / 100, Math.max(9, (0.062 + 0.03 * s.desime / 100) / mg))), rad = Math.min(1, (0.0022 / mg) ** 0.8);
+    // Cât de lungi par genele la fiecare ochi, după poziția capului, față de cât de mare e ochiul în poză.
+    // Când capul e puțin întors, o parte ar ieși vizibil mai mare; le aduc la aceeași proporție.
+    const egal = [1, 1]; if (f.p) {
+      const par = OCHI.map((o) => { const l = o.ext === 33 ? -1 : 1; let s = 0; for (const t of [0.12, 0.28, 0.45, 0.62]) { const d = in2(f, [(0.62 - 0.98 * t) * l, -0.68, 0.52]); s += Math.hypot(d.x, d.y); } return s / 4; });
+      const oc = OCHI.map((o) => { const a = punct3(o.ext), b = punct3(o.int), A = f.p.A, d = a.map((x, i) => x - b[i]), pr = (r) => r[0] * d[0] + r[1] * d[1] + r[2] * d[2]; return Math.min(1.25, Math.max(0.8, dist(f[o.ext], f[o.int]) / Math.max(1, Math.hypot(pr(A[0]), pr(A[1]))))); });
+      const m = (par[0] + par[1]) / 2, mo = (oc[0] + oc[1]) / 2, cat = 1 - 0.7 * neted01(0.35, 0.7, Math.abs(f.p.spre[0]));
+      for (const i of [0, 1]) egal[i] = (m / par[i] * oc[i] / mo) ** cat;
+    }
     OCHI.forEach((o, io) => {
-      const lat = o.ext === 33 ? -1 : 1;
+      const lat = o.ext === 33 ? -1 : 1, Lo = L * egal[io], sj = s.jos / 100;
       // Firele pornesc din pleoapă spre privitor și se curbează în sus; proiecția după
       // poziția capului le scurtează sau le scoate în profil, ca la o față adevărată.
       const sir = (linie, sus, lung, nr, t0, t1, sam, tarie) => {
@@ -225,16 +233,16 @@ export const DESEN = {
           const ev = (0.62 - 0.98 * t + (z(2) - 0.5) * 0.16) * lat, l = lung * (0.42 + 0.62 * Math.sin(Math.PI * Math.min(1, (1 - t) * 0.62 + 0.06))) * (0.62 + 0.5 * z(3)) * (0.55 + 0.45 * viz);
           const pas = (fata, urca, lateral) => f.p ? in2(f, [lateral * ev * l, -urca * sus * l, fata * l]) : { x: lateral * ev * l * w, y: -urca * sus * l * w };
           const d1 = pas(0.3, 0.16, 0.5), d2 = pas(0.52, 0.68, 1), c = { x: q.x + d1.x, y: q.y + d1.y }, v = { x: q.x + d2.x + (qg.x - q.x) * 0.5, y: q.y + d2.y + (qg.y - q.y) * 0.5 };
-          const gr = w * (0.0012 + 0.0010 * z(4)) * (sus < 0 ? 0.62 : 1), nr1 = norm({ x: -(c.y - q.y), y: c.x - q.x }), nr2 = norm({ x: -(v.y - c.y), y: v.x - c.x });
+          const gr = w * (0.0012 + 0.0010 * z(4)) * (sus < 0 ? 0.62 + 0.22 * sj : 1), nr1 = norm({ x: -(c.y - q.y), y: c.x - q.x }), nr2 = norm({ x: -(v.y - c.y), y: v.x - c.x });
           alb(ctx, tarie * (0.6 + 0.4 * z(5)) * viz);
           ctx.beginPath(); ctx.moveTo(q.x + nr1.x * gr, q.y + nr1.y * gr); ctx.quadraticCurveTo(c.x + nr2.x * gr * 0.75, c.y + nr2.y * gr * 0.75, v.x, v.y);
           ctx.quadraticCurveTo(c.x - nr2.x * gr * 0.75, c.y - nr2.y * gr * 0.75, q.x - nr1.x * gr, q.y - nr1.y * gr); ctx.closePath(); ctx.fill();
         }
       };
-      sir(pleoapaSus(f, o), 1, L, n, 0.0, 0.84, io * 991, 1);
+      sir(pleoapaSus(f, o), 1, Lo, n, 0.0, 0.84, io * 991, 1);
       // umbra de la rădăcina genelor
       const r = pleoapaSus(f, o); for (let i = 0; i < 6; i++) dara(ctx, r.slice(i, i + 3), w * 0.003, rad * (0.34 - i * 0.045) * (0.4 + 0.6 * s.desime / 100) * (f.p ? dinTabel(f.viz.ochi[io], (i + 1) / 8) : 1));
-      if (s.jos > 0) sir(pleoapaJos(f, o), -0.62, L * 0.42, Math.round(n * 0.5), 0.03, 0.7, io * 991 + 5000, s.jos / 100 * 0.6);
+      if (s.jos > 0) sir(pleoapaJos(f, o), -0.62, Lo * (0.42 + 0.14 * sj), Math.round(n * 0.5), 0.03, 0.7, io * 991 + 5000, 0.6 * sj + 0.4 * sj * sj);
     });
   },
   sprancene(ctx, f, s) {
