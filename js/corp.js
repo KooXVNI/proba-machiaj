@@ -1,17 +1,28 @@
 // Ce e în poză în jurul fiecărei fețe: piele, păr, haine, ochelari, fundal. Rețeaua din
 // parti.js se uită o dată de aproape, pentru margini, și o dată mai larg, pentru umeri și haine.
-import { incarcaParti, imparte, FUNDAL, PAR, PIELE, FATA, HAINE, ALTELE, N } from './parti.js?v=12';
+import { incarcaParti, imparte, FUNDAL, PAR, PIELE, FATA, HAINE, ALTELE, N } from './parti.js?v=13';
 
 const stiute = new WeakMap(), lin01 = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 let rand = Promise.resolve();                                                                   // o singură rulare la un moment dat
-async function priveste(sursa, W, H, cx, cy, lat, u) {
-  const M = await incarcaParti(), c = document.createElement('canvas'), k = N / lat, cs = Math.cos(u), sn = Math.sin(u); c.width = c.height = N;
-  const x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#808080'; x.fillRect(0, 0, N, N); x.imageSmoothingQuality = 'high';
-  // micșorare în doi pași, ca pozele mari să nu iasă cu zimți
-  const s2 = Math.min(1, 2 * k), m = document.createElement('canvas'), r = lat * 0.75, x0 = Math.max(0, cx - r), y0 = Math.max(0, cy - r), x1 = Math.min(W, cx + r), y1 = Math.min(H, cy + r); if (x1 <= x0 || y1 <= y0) return null;
-  m.width = Math.max(1, Math.round((x1 - x0) * s2)); m.height = Math.max(1, Math.round((y1 - y0) * s2)); const mx = m.getContext('2d'), sx = (sursa.width || W) / W; mx.imageSmoothingQuality = 'high'; mx.drawImage(sursa, x0 * sx, y0 * sx, (x1 - x0) * sx, (y1 - y0) * sx, 0, 0, m.width, m.height);
-  x.setTransform(k * cs, -k * sn, k * sn, k * cs, N / 2 - k * (cs * cx + sn * cy), N / 2 - k * (-sn * cx + cs * cy)); x.drawImage(m, x0, y0, x1 - x0, y1 - y0);
-  const d = x.getImageData(0, 0, N, N).data, p = await (rand = rand.catch(() => {}).then(() => imparte(M, d)));
+export async function priveste(sursa, W, H, cx, cy, lat, u, og = false) {
+  const M = await incarcaParti(), k = N / lat, cs = Math.cos(u), sn = Math.sin(u), d = new Uint8ClampedArray(N * N * 4).fill(128);
+  // micșorare în doi pași, ca pozele mari să nu iasă cu zimți. Al doilea îl calculez eu: fiecare browser
+  // netezește altfel, iar rețeaua ar vedea altceva pe iPhone decât pe Android
+  const s2 = Math.min(1, 2 * k), m = document.createElement('canvas'), r = lat * 0.75, sx = (sursa.width || W) / W, x0 = Math.max(0, Math.floor(cx - r)), y0 = Math.max(0, Math.floor(cy - r)), x1 = Math.min(W, Math.ceil(cx + r)), y1 = Math.min(H, Math.ceil(cy + r)); if (x1 <= x0 || y1 <= y0) return null;
+  m.width = Math.max(1, Math.round((x1 - x0) * s2)); m.height = Math.max(1, Math.round((y1 - y0) * s2)); const mx = m.getContext('2d', { willReadFrequently: true }); mx.imageSmoothingQuality = 'high'; mx.drawImage(sursa, x0 * sx, y0 * sx, (x1 - x0) * sx, (y1 - y0) * sx, 0, 0, m.width, m.height);
+  const w = m.width, h = m.height, D = mx.getImageData(0, 0, w, h).data, fx = w / (x1 - x0), fy = h / (y1 - y0), t = og ? -1 : 1, pasi = k / s2 < 0.8 ? [-0.25, 0.25] : [0];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    let R = 0, G = 0, B = 0;
+    for (const a of pasi) for (const b of pasi) {
+      const e = t * (x + 0.5 + a - N / 2) / k, g = (y + 0.5 + b - N / 2) / k, X = (cx + cs * e - sn * g - x0) * fx - 0.5, Y = (cy + sn * e + cs * g - y0) * fy - 0.5;
+      if (X < -0.5 || Y < -0.5 || X > w - 0.5 || Y > h - 0.5) { R += 128; G += 128; B += 128; continue; }
+      const X0 = Math.min(w - 1, Math.max(0, X)), Y0 = Math.min(h - 1, Math.max(0, Y)), i = X0 | 0, j = Y0 | 0, p = X0 - i, q = Y0 - j, i1 = i + 1 < w ? 4 : 0, j1 = j + 1 < h ? w * 4 : 0, o = (j * w + i) * 4, w0 = (1 - p) * (1 - q), w1 = p * (1 - q), w2 = (1 - p) * q, w3 = p * q;
+      R += D[o] * w0 + D[o + i1] * w1 + D[o + j1] * w2 + D[o + i1 + j1] * w3; G += D[o + 1] * w0 + D[o + 1 + i1] * w1 + D[o + 1 + j1] * w2 + D[o + 1 + i1 + j1] * w3; B += D[o + 2] * w0 + D[o + 2 + i1] * w1 + D[o + 2 + j1] * w2 + D[o + 2 + i1 + j1] * w3;
+    }
+    const o = (y * N + x) * 4, n = pasi.length ** 2; d[o] = R / n; d[o + 1] = G / n; d[o + 2] = B / n; d[o + 3] = 255;
+  }
+  let p = await (rand = rand.catch(() => {}).then(() => imparte(M, d)));
+  if (og) { const q = new Float32Array(N * N * 6); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) for (let z = 0, a = (j * N + i) * 6, b = (j * N + N - 1 - i) * 6; z < 6; z++) q[a + z] = p[b + z]; p = q; }
   return { p, k, cs, sn, cx, cy };
 }
 export async function vedeCorp(sursa, W, H, f) {
@@ -38,14 +49,15 @@ export function inPunct(V, X, Y, o) {
 }
 
 // Hărți la mărimea pozei: unde e pielea feței și unde nu stă nimic în fața ei (păr, ramă, mână)
-export function hartiFata(V, W, H, f) {
-  const k = Math.min(1, 1200 / Math.max(W, H)), w = Math.round(W * k), h = Math.round(H * k), fata = new Uint8Array(w * h), liber = new Uint8Array(w * h).fill(255), o = new Float32Array(6);
+// gura: ce s-a hotărât pixel cu pixel pentru buze (buze.js)
+export function hartiFata(V, W, H, f, gura = null) {
+  const L = Math.hypot((f[10].x - f[152].x) * W, (f[10].y - f[152].y) * H), k = Math.min(1, Math.min(2200, Math.max(1200, Math.max(W, H) * 500 / L)) / Math.max(W, H)), w = Math.round(W * k), h = Math.round(H * k), fata = new Uint8Array(w * h), liber = new Uint8Array(w * h).fill(255), buze = new Uint8Array(w * h).fill(255), o = new Float32Array(6);
   let x0 = 1, y0 = 1, x1 = 0, y1 = 0; for (let i = 0; i < 468; i++) { x0 = Math.min(x0, f[i].x); x1 = Math.max(x1, f[i].x); y0 = Math.min(y0, f[i].y); y1 = Math.max(y1, f[i].y); } const mx = (x1 - x0) * 0.35, my = (y1 - y0) * 0.35;
   for (let y = Math.max(0, (y0 - my) * h | 0); y < Math.min(h, (y1 + my) * h); y++) for (let x = Math.max(0, (x0 - mx) * w | 0); x < Math.min(w, (x1 + mx) * w); x++) {
     if (!inPunct(V, (x + 0.5) / k, (y + 0.5) / k, o)) continue; const i = y * w + x;
-    fata[i] = 255 * lin01(0.25, 0.65, o[FATA] + 0.3 * o[PIELE]); liber[i] = 255 * (1 - lin01(0.42, 0.72, o[PAR] + o[ALTELE] + 0.8 * o[PIELE] + o[HAINE]));
+    fata[i] = 255 * lin01(0.25, 0.65, o[FATA] + 0.3 * o[PIELE]); liber[i] = 255 * (1 - lin01(0.42, 0.72, o[PAR] + o[ALTELE] + 0.8 * o[PIELE] + o[HAINE])); buze[i] = gura ? 255 * gura((x + 0.5) / k, (y + 0.5) / k) : 255;
   }
-  return { fata: { data: fata, width: w, height: h }, liber: { data: liber, width: w, height: h } };
+  return { fata: { data: fata, width: w, height: h }, liber: { data: liber, width: w, height: h }, buze: { data: buze, width: w, height: h } };
 }
 // cât din punct e față sau ceva purtat pe ea, nu păr ori fundal
 export function eFata(V) { const o = new Float32Array(6); return (X, Y) => inPunct(V, X, Y, o) ? o[FATA] + o[ALTELE] + o[PIELE] * 0.5 : 0; }

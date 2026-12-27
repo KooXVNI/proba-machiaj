@@ -1,6 +1,6 @@
 // Aplicația merge și fără internet după prima deschidere.
-const VERSIUNE = 'v12', GREU = 'greu-1', APP = 'app-' + VERSIUNE;
-const FISIERE = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/motor.js', 'js/masti.js', 'js/unelte.js', 'js/detectare.js', 'js/par.js', 'js/retea.js', 'js/parti.js', 'js/corp.js', 'js/curatare.js', 'js/fete.js', 'js/model.js', 'js/surpriza.js', 'js/camera.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
+const VERSIUNE = 'v13', GREU = 'greu-1', APP = 'app-' + VERSIUNE;
+const FISIERE = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/motor.js', 'js/masti.js', 'js/unelte.js', 'js/detectare.js', 'js/par.js', 'js/retea.js', 'js/parti.js', 'js/corp.js', 'js/buze.js', 'js/oglinda.js', 'js/curatare.js', 'js/fete.js', 'js/model.js', 'js/surpriza.js', 'js/camera.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
   'fonts/hanken-grotesk-latin-wght-normal.woff2', 'fonts/hanken-grotesk-latin-ext-wght-normal.woff2'];
 const MODELE = ['face_mesh/face_mesh.js', 'face_mesh/face_mesh.binarypb', 'face_mesh/face_mesh_solution_packed_assets.data', 'face_mesh/face_mesh_solution_packed_assets_loader.js', 'face_mesh/face_mesh_solution_simd_wasm_bin.js', 'face_mesh/face_mesh_solution_simd_wasm_bin.wasm',
   'selfie_segmentation/selfie_segmentation.js', 'selfie_segmentation/selfie_segmentation.binarypb', 'selfie_segmentation/selfie_segmentation.tflite', 'selfie_segmentation/selfie_segmentation_solution_simd_wasm_bin.js', 'selfie_segmentation/selfie_segmentation_solution_simd_wasm_bin.wasm', 'par/par.bin', 'parti/parti.bin', 'parti/nucleu-simd.wasm'].map((f) => 'vendor/' + f);

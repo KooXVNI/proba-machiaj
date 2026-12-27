@@ -1,9 +1,9 @@
 // Zona de păr. O găsește o rețea antrenată anume (retea.js); dacă aceea nu se încarcă,
 // rămâne estimarea după culoare de mai jos. Utilizatorul o corectează cu pensula.
-import { OVAL } from './masti.js?v=12';
-import { incarcaModel, ruleaza } from './retea.js?v=12';
-import { inPunct } from './corp.js?v=12';
-import { PAR as CPAR, FATA as CFATA } from './parti.js?v=12';
+import { OVAL } from './masti.js?v=13';
+import { incarcaModel, ruleaza } from './retea.js?v=13';
+import { inPunct } from './corp.js?v=13';
+import { PAR as CPAR, FATA as CFATA } from './parti.js?v=13';
 
 const N = 512, pauza = () => new Promise((r) => setTimeout(r, 0)), stiute = new WeakMap(), lin01 = (a, b, x) => Math.min(1, Math.max(0, (x - a) / (b - a)));
 

@@ -1,8 +1,8 @@
 // „Surprinde-mă”: citește din poză ochii, tenul, părul și hainele, apoi alege nuanțe
 // potrivite. Pune doar sliderele; totul se poate schimba după aceea.
-import { conturOchi, OCHI } from './masti.js?v=12';
-import { inPunct } from './corp.js?v=12';
-import { HAINE } from './parti.js?v=12';
+import { conturOchi, OCHI } from './masti.js?v=13';
+import { inPunct } from './corp.js?v=13';
+import { HAINE } from './parti.js?v=13';
 
 const lin = (x) => Math.max(0, x) ** 2.2, DEG = 180 / Math.PI;
 const lum = (c) => c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114;

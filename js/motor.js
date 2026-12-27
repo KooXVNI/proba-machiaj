@@ -260,6 +260,11 @@ export class Motor {
   }
 
   // reașază masca buzelor pe conturul din poză
+  // degetul de pe buze se taie la sfârșit, ca potrivirea pe contur să nu-l atingă
+  taie(nume, clip, pensula) {
+    if (!clip) return; const m = this.tex['m_' + nume], c = this.t('copie_b', m.w, m.h);
+    this.trece('copie', c, { uT: m }); this.trece('masca', m, { uT: c, uClip: clip, uPaint: pensula }, { uClipOn: 1, uPaintOn: pensula ? 1 : 0, uAdd: 1, uG: 1 });
+  }
   prindeBuze(nume, ref, pasPx) {
     const m = this.tex['m_' + nume], c = this.t('copie_b', m.w, m.h);
     this.trece('copie', c, { uT: m }); this.trece('buze', m, { uT: c, uPoza: this.pozaT }, { uPas: [pasPx / this.W, pasPx / this.H], uRef: ref });
@@ -268,7 +273,7 @@ export class Motor {
 
   // hărțile feței, prinse pe marginile din poză
   parti(suf, h) {
-    for (const [n, d] of [['pf', h.fata], ['pl', h.liber]]) this.trece('rafinare', this.t(n + suf, this.mW, this.mH), { uT: this.urca('brut_' + n, d, 'r8'), uPoza: this.pozaT }, { uPas: [0.6 / d.width, 0.6 / d.height] });
+    for (const [n, d] of [['pf', h.fata], ['pl', h.liber], ['pb', h.buze]]) this.trece('rafinare', this.t(n + suf, this.mW, this.mH), { uT: this.urca('brut_' + n, d, 'r8'), uPoza: this.pozaT }, { uPas: [0.6 / d.width, 0.6 / d.height] });
   }
 
   pieleT(deseneaza, ten, sigmaPx, suf = '') {

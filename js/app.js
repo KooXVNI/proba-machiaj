@@ -1,13 +1,14 @@
-import { Motor, hexRgb } from './motor.js?v=12';
-import { DESEN, piele, faraOchi, OCHI } from './masti.js?v=12';
-import { UNELTE, UNEALTA, LOOKURI, valoriPornire } from './unelte.js?v=12';
-import { pregatesteFata, gasesteFete, decupeaza, cautaIn, cutieFata } from './detectare.js?v=12';
-import { vedeCorp, hartiFata, eFata, decupeazaOameni } from './corp.js?v=12';
-import { gasestePar, unesteParul } from './par.js?v=12';
-import { masoara, curata, propune } from './curatare.js?v=12';
-import { fataMedie, indoaie, locuri, PRINSE, pozitie, LAT0 } from './fete.js?v=12';
-import { analizeaza, compune } from './surpriza.js?v=12';
-import { deschideCamera } from './camera.js?v=12';
+import { Motor, hexRgb } from './motor.js?v=13';
+import { DESEN, piele, faraOchi, OCHI } from './masti.js?v=13';
+import { UNELTE, UNEALTA, LOOKURI, valoriPornire } from './unelte.js?v=13';
+import { pregatesteFata, gasesteFete, decupeaza, cautaIn, cutieFata } from './detectare.js?v=13';
+import { vedeCorp, hartiFata, eFata, decupeazaOameni } from './corp.js?v=13';
+import { inFataBuzelor } from './buze.js?v=13';
+import { gasestePar, unesteParul } from './par.js?v=13';
+import { masoara, curata, propune } from './curatare.js?v=13';
+import { fataMedie, indoaie, locuri, PRINSE, pozitie, LAT0 } from './fete.js?v=13';
+import { analizeaza, compune } from './surpriza.js?v=13';
+import { deschideCamera } from './camera.js?v=13';
 
 const $ = (i) => document.getElementById(i);
 const el = (tag, atr = {}, ...copii) => { const e = document.createElement(tag); for (const k in atr) { if (k === 'cls') e.className = atr[k]; else if (k.startsWith('on')) e[k] = atr[k]; else if (k === 'c') e.style.setProperty('--c', atr[k]); else if (atr[k] !== undefined) e.setAttribute(k, atr[k]); } e.append(...copii); return e; };
@@ -54,7 +55,7 @@ async function deschide(sursa, pastreaza = null) {
   $('start').hidden = true; $('editor').hidden = false;
   if (!motor) motor = new Motor($('ecran'));
   P = nou; urme = []; motor.poza(P.mic, P.w, P.h); panzePensula.clear();
-  for (const t in motor.tex) if (/^(m_|p_|pf#|pl#|piele#|pozaDif#|zona#)/.test(t)) { motor.gl.deleteTexture(motor.tex[t].id); delete motor.tex[t]; }
+  for (const t in motor.tex) if (/^(m_|p_|pf#|pl#|pb#|piele#|pozaDif#|zona#)/.test(t)) { motor.gl.deleteTexture(motor.tex[t].id); delete motor.tex[t]; }
   if (!pastreaza) { V = valoriPornire(); vechi = doarMach(V); unealta = 'lookuri'; oprestePensula(); }
   else if (V.fundal.mod !== 'original' || pastreaza.om.some((o) => o.stil.par.intens) || V.repara.curat) setTimeout(() => nevoie(), 0);
   edit = null; asteapta = false; $('fete').replaceChildren(); $('fete').hidden = true; istoric = []; poz = -1; memoreaza(); incadreaza(); arata(); panou(); paleta(); feteUI();
@@ -91,6 +92,9 @@ const MOALE = { ten: 0.09, contur: 0.1, iluminator: 0.065, blush: 0.07, fard: 0.
 const panzePensula = new Map();   // corecturile făcute cu pensula, pe unealtă
 
 // ten: când se dă, sare peste reflexiile albastre și peste rama ochelarilor
+const PUNCTE_BUZE = [[181, 178], [84, 87], [17, 14], [314, 317], [405, 402], [39, 81], [37, 82], [267, 312], [269, 311]];
+// nuanța buzelor doar de unde se văd: degetul de deasupra ar schimba culoarea rujului
+function buzeLibere(f, liber) { const l = PUNCTE_BUZE.filter(([a, b]) => liber((f[a].x + f[b].x) / 2 * P.W, (f[a].y + f[b].y) / 2 * P.H) > 0.9); return l.length > 1 ? culoareMedie(l, f) : null; }
 function culoareMedie(puncte, f, ten = null) {
   let r = 0, g = 0, b = 0, n = 0; const R = Math.max(1, P.w / 400 | 0);
   for (const i of puncte) {
@@ -137,23 +141,23 @@ function mastiFata(m, f, o, ids, cache) {
   const S = '#' + o.id, V1 = o.stil, inf = o.inf, lat = inf.p.lat * m.W / P.w, psf = inf.psf * m.W / P.w;
   const cu = (fn, val) => (c, w, h) => { const g = f.map((t) => ({ x: t.x * w, y: t.y * h })), k = w / P.w; g.p = { ...inf.p, lat: inf.p.lat * k, s: inf.p.s * k, A: inf.p.A.map((r) => r.map((x) => x * k)) }; g.viz = inf.viz; g.moaleGene = inf.moaleGene; fn(c, g, val); };
   if (ids.has('piele')) {
-    const hr = P.corp?.[o.id]; if (hr) m.parti(S, hr); else for (const n of ['pf', 'pl']) if (m.tex[n + S]) { m.gl.deleteTexture(m.tex[n + S].id); delete m.tex[n + S]; }
+    const hr = P.corp?.[o.id]; if (hr) m.parti(S, hr); else for (const n of ['pf', 'pl', 'pb']) if (m.tex[n + S]) { m.gl.deleteTexture(m.tex[n + S].id); delete m.tex[n + S]; }
     m.pieleT(cu(piele), inf.ten, lat * 0.012, S);
     m.masca('faraOchi' + S, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); cu(faraOchi)(c, w, h); }, lat * 0.003);
     m.pozaDifuza(lat * 0.022, S); m.zona(inf.ten, S);
   }
-  const pl = m.tex['piele' + S], fo = m.tex['m_faraOchi' + S], zo = m.tex['zona' + S], li = m.tex['pl' + S] || null;
+  const pl = m.tex['piele' + S], fo = m.tex['m_faraOchi' + S], zo = m.tex['zona' + S], li = m.tex['pl' + S] || null, lb = m.tex['pb' + S] || null;
   for (const id of ['ten', 'contur', 'iluminator', 'blush', 'fard', 'tus', 'gene', 'sprancene', 'buze', 'lentile']) {
     if (!ids.has(id)) continue;
     const v = V1[id], pn = pensulaT(m, id + S, m.mW, m.mH, cache), moale = id === 'gene' ? Math.max(psf * 0.75, lat * 0.0013) : Math.hypot(psf * 0.8, lat * MOALE[id] * (0.08 + 0.92 * v.fin / 100));
     if (id === 'gene') inf.moaleGene = moale / lat;
-    m.masca(id + S, cu(DESEN[id], v), moale, { clip: { ten: pl, contur: pl, iluminator: pl, blush: pl, fard: zo }[id] || li, pensula: pn, tarie: id === 'gene' ? -Math.min(6, 3.8 * Math.max(1, moale / (lat * 0.0016)) ** 0.6) : id === 'tus' ? 1.45 : 1 });
+    m.masca(id + S, cu(DESEN[id], v), moale, { clip: { ten: pl, contur: pl, iluminator: pl, blush: pl, fard: zo, buze: lb }[id] || li, pensula: pn, tarie: id === 'gene' ? -Math.min(6, 3.8 * Math.max(1, moale / (lat * 0.0016)) ** 0.6) : id === 'tus' ? 1.45 : 1 });
     if (id === 'ten') m.masca('cearcan' + S, cu(DESEN.cearcan), lat * 0.022, { clip: fo, pensula: pn, adauga: 0 });
     if (id === 'fard') m.masca('pliu' + S, cu(DESEN.pliu, v), lat * MOALE.fard * (0.15 + 0.6 * v.fin / 100), { clip: zo, pensula: pn, adauga: 0 });
     if (id === 'buze') {
-      m.prindeBuze('buze' + S, lum(inf.ref.buze), Math.max(lat * 0.004, psf * 0.8));
+      m.prindeBuze('buze' + S, lum(inf.ref.buze), Math.max(lat * 0.004, psf * 0.8)); m.taie('buze' + S, lb, pn);
       m.masca('creion' + S, cu(DESEN.creion), lat * (0.0015 + 0.005 * v.fin / 100), { clip: m.tex['m_buze' + S], pensula: pn, adauga: 0 });
-      m.masca('luciu' + S, cu(DESEN.luciu), lat * 0.007, { pensula: pn, adauga: 0 });
+      m.masca('luciu' + S, cu(DESEN.luciu), lat * 0.007, { clip: lb, pensula: pn, adauga: 0 });
     }
   }
   if (ids.has('par')) { const d = P.par?.[o.id], t = m.tex['m_par' + S]; if (d) m.mascaDate('par' + S, d, { pensula: pensulaT(m, 'par' + S, m.mW, m.mH, cache) }); else if (t) { m.gl.deleteTexture(t.id); delete m.tex['m_par' + S]; } }
@@ -223,7 +227,7 @@ const TOATE = ['baza', ...PE_FATA, 'fundal'];
 function toateMastile() {
   P.om.forEach((o, i) => {
     if (o.inf) return; const f = P.fete[i], c = (l) => culoareMedie(l, f), ten = c([50, 280, 205, 425, 101, 330, 151, 9]);
-    o.inf = { ten, ref: { ten, buze: c([[181, 178], [84, 87], [17, 14], [314, 317], [405, 402], [39, 81], [37, 82], [267, 312], [269, 311]]), fard: culoareMedie([[223, 159], [443, 386], [222, 158], [442, 385], [224, 160], [444, 387]], f, ten), blush: culoareMedie([205, 425, 50, 280], f, ten), iris: c([469, 470, 471, 474, 475, 476]) }, ...masoaraLumina(f, ten), psf: masoaraClaritatea(f), p: pozitie(inPx(f)) }; o.inf.viz = masoaraVederea(f, o.inf);
+    o.inf = { ten, ref: { ten, buze: c(PUNCTE_BUZE), fard: culoareMedie([[223, 159], [443, 386], [222, 158], [442, 385], [224, 160], [444, 387]], f, ten), blush: culoareMedie([205, 425, 50, 280], f, ten), iris: c([469, 470, 471, 474, 475, 476]) }, ...masoaraLumina(f, ten), psf: masoaraClaritatea(f), p: pozitie(inPx(f)) }; o.inf.viz = masoaraVederea(f, o.inf);
     PE_FATA.forEach((t) => o.mur.add(t));
   });
   P.gata = true; murdar.glob.add('baza'); murdar.glob.add('fundal');
@@ -457,7 +461,8 @@ function oameni() {
       const f = p.fete[i], o = p.om[i];
       try {
         const v = await vedeCorp(p.src, p.W, p.H, f); if (P !== p || p.fete[i] !== f) continue; if (!v.length) throw new Error('față în afara pozei');
-        p.corp = { ...p.corp, [o.id]: { ...hartiFata(v, p.W, p.H, f), f } }; p.vazut = { ...p.vazut, [o.id]: v }; o.inf.viz = masoaraVederea(f, o.inf, v); PE_FATA.forEach((t) => t !== 'par' && o.mur.add(t)); arata();
+        const g = await inFataBuzelor(p.src, p.W, p.H, f, v).catch((e) => { console.warn('buze', e); return null; }); if (P !== p || p.fete[i] !== f) continue;
+        p.corp = { ...p.corp, [o.id]: { ...hartiFata(g?.Z ? [v[0], g.Z, ...v.slice(1)] : v, p.W, p.H, f, g?.liber), f } }; p.vazut = { ...p.vazut, [o.id]: v }; const cb = g?.liber && buzeLibere(f, g.liber); if (cb) o.inf.ref.buze = cb; o.inf.viz = masoaraVederea(f, o.inf, v); PE_FATA.forEach((t) => t !== 'par' && o.mur.add(t)); arata();
       } catch (e) { console.warn('parti', e); p.faraRetea = true; break; }
     }
   })().finally(() => { p.lucruCorp = null; delete sem.corp; });
